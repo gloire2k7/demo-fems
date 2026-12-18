@@ -136,7 +136,7 @@ export class AdminOrderReview implements OnInit, AfterViewInit {
 
   downloadLabels() {
     if (this.approvalResult?.labels_zip) {
-      window.open(`http://localhost:8000${this.approvalResult.labels_zip}`, '_blank');
+      window.open(this.approvalResult.labels_zip, '_blank');
     }
   }
 }

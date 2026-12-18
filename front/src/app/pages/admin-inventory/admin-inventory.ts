@@ -250,7 +250,7 @@ export class AdminInventoryComponent implements OnInit, AfterViewInit {
   }
 
   qrUrl(path: string) {
-    return path ? `http://localhost:8000${path}` : '';
+    return path || '';
   }
 
   private initIcons() {

@@ -232,7 +232,7 @@ export class ServiceRequestsComponent implements OnInit, AfterViewInit {
 
   loadUnits() {
     this.unitsLoading = true;
-    this.http.get<any>('http://localhost:8000/api/extinguishers?page=1&limit=500', { withCredentials: true }).subscribe({
+    this.http.get<any>('/api/extinguishers?page=1&limit=500', { withCredentials: true }).subscribe({
       next: (res) => {
         this.units = res.data ?? [];
         this.unitsLoading = false;

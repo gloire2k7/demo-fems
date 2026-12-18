@@ -47,7 +47,7 @@ export interface ActivityLogsResponse {
 @Injectable({ providedIn: 'root' })
 export class ActivityLogService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api/activity-logs';
+  private apiUrl = '/api/activity-logs';
 
   list(page = 1, entity = 'all', search = ''): Observable<ActivityLogsResponse> {
     const params = new URLSearchParams({ page: String(page), limit: '5' });

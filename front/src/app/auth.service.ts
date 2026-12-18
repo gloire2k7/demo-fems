@@ -5,7 +5,7 @@ import { BehaviorSubject, Observable, tap } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
   private userSubject = new BehaviorSubject<any>(this.readStoredUser());
   readonly user$ = this.userSubject.asObservable();
 

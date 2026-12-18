@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class LocationService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
 
   getLocations(page = 1, limit = 5): Observable<any> {
     return this.http.get(`${this.apiUrl}/locations?page=${page}&limit=${limit}`, { withCredentials: true });

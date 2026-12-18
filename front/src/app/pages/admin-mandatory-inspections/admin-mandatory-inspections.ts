@@ -38,7 +38,7 @@ export class AdminMandatoryInspections implements OnInit, AfterViewInit {
 
   ngOnInit() {
     this.load();
-    this.http.get<any[]>('http://localhost:8000/api/clients', { withCredentials: true }).subscribe({
+    this.http.get<any[]>('/api/clients', { withCredentials: true }).subscribe({
       next: (c) => { this.clients = c ?? []; this.cdr.detectChanges(); }
     });
     this.auth.getInspectors(1, 'active').subscribe({

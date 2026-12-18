@@ -19,7 +19,7 @@ export interface AppNotification {
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api/notifications';
+  private apiUrl = '/api/notifications';
 
   private listSignal = signal<AppNotification[]>([]);
   private unreadSignal = signal(0);

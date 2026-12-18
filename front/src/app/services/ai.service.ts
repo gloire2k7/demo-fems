@@ -11,7 +11,7 @@ export interface AiChatResponse {
 @Injectable({ providedIn: 'root' })
 export class AiService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
 
   chat(message: string): Observable<AiChatResponse> {
     return this.http.post<AiChatResponse>(`${this.apiUrl}/ai/chat`, { message }, { withCredentials: true });

@@ -9,6 +9,9 @@ test_login.php
 test_db.php
 check_db.php
 seed_test.php
+brand/
+deploy/
+
 
 ############################
 # Environment / Secrets

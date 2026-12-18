@@ -16,24 +16,29 @@ declare const lucide: { createIcons: () => void } | undefined;
   imports: [CommonModule, RouterLink, RouterLinkActive],
   template: `
     <aside
-      class="fems-sidebar bg-gradient-to-b from-[#0B1437] to-[#020617] p-4 md:p-5 flex flex-col h-screen shrink-0 overflow-y-auto transition-all duration-300 z-40 fixed lg:static inset-y-0 left-0 -translate-x-full lg:translate-x-0"
+      class="fems-sidebar bg-gradient-to-b from-[#0F2240] via-[#0A1628] to-[#060E18] p-4 md:p-5 flex flex-col h-screen shrink-0 overflow-y-auto transition-all duration-300 z-40 fixed lg:static inset-y-0 left-0 -translate-x-full lg:translate-x-0"
       [class.translate-x-0]="sidebar.mobileOpen()"
       [class.w-64]="!sidebar.collapsed() || sidebar.mobileOpen()"
       [class.lg:w-64]="!sidebar.collapsed()"
-      [class.lg:w-[4.5rem]]="sidebar.collapsed()"
+      [class.lg:w-14]="sidebar.collapsed()"
       [class.is-collapsed]="sidebar.collapsed()">
 
-      <div class="flex items-center gap-2 mb-6 pl-1">
-        <div class="w-10 h-10 rounded-xl bg-[#0B1437] ring-1 ring-white/15 flex items-center justify-center shrink-0">
-          <i data-lucide="shield" class="w-5 h-5 text-white"></i>
-        </div>
+      <div class="flex items-center gap-2.5 mb-6 pl-1">
+        <img src="assets/brand/codebridge-logo.jpeg" alt="CodeBridge Fire Tech Solutions"
+          class="app-brand-logo rounded-xl bg-white/10 shadow-lg shadow-black/20"
+          [class.app-brand-logo--sm]="sidebar.collapsed()"
+          [class.p-0.5]="sidebar.collapsed()"
+          [class.app-brand-logo--md]="!sidebar.collapsed()"
+          [class.p-1]="!sidebar.collapsed()" />
         <div *ngIf="!sidebar.collapsed()" class="min-w-0 flex-1">
-          <span class="text-2xl font-bold text-white tracking-wide">FEMS</span>
-          <p class="text-xs text-slate-400 font-medium">{{ roleLabel }}</p>
+          <span class="text-xl font-extrabold text-white tracking-tight">FEMS</span>
+          <p class="text-[11px] text-slate-400 font-medium capitalize">{{ roleLabel }}</p>
         </div>
-        <button type="button" (click)="toggleSidebar()" title="Collapse sidebar"
-          class="hidden lg:flex p-2 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-colors shrink-0">
-          <i [attr.data-lucide]="sidebar.collapsed() ? 'panel-left-open' : 'panel-left-close'" class="w-4 h-4"></i>
+        <button type="button" (click)="toggleSidebar()" [title]="sidebar.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+          class="hidden lg:flex rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-colors shrink-0"
+          [class.p-1]="sidebar.collapsed()"
+          [class.p-2]="!sidebar.collapsed()">
+          <i [attr.data-lucide]="sidebar.collapsed() ? 'panel-left-open' : 'panel-left-close'" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" (click)="sidebar.closeMobile()" title="Close menu"
           class="lg:hidden p-2 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-colors shrink-0">
@@ -56,13 +61,13 @@ declare const lucide: { createIcons: () => void } | undefined;
             <ng-container *ngIf="!group.label || sidebar.collapsed() || isOpen(group.label)">
               <a *ngFor="let item of visibleItems(group)"
                 [routerLink]="routeFor(item)"
-                routerLinkActive="bg-white/10 text-white"
+                routerLinkActive="fems-nav-active"
                 [routerLinkActiveOptions]="{ exact: !!item.exact }"
                 (click)="sidebar.closeMobile()"
                 class="flex items-center gap-3 px-4 py-2.5 rounded-xl text-slate-300 hover:bg-white/5 hover:text-white transition-colors"
-                [class.justify-center]="sidebar.collapsed()" [class.px-3]="sidebar.collapsed()"
+                [class.justify-center]="sidebar.collapsed()" [class.px-2]="sidebar.collapsed()" [class.py-2]="sidebar.collapsed()"
                 [title]="item.label">
-                <i [attr.data-lucide]="item.icon" class="w-5 h-5 shrink-0"></i>
+                <i [attr.data-lucide]="item.icon" class="shrink-0" [class.w-4]="sidebar.collapsed()" [class.h-4]="sidebar.collapsed()" [class.w-5]="!sidebar.collapsed()" [class.h-5]="!sidebar.collapsed()"></i>
                 <span *ngIf="!sidebar.collapsed()" class="font-medium flex-1">{{ item.label }}</span>
                 <span *ngIf="!sidebar.collapsed() && badgeFor(item) > 0"
                   class="min-w-[1.25rem] h-5 px-1.5 rounded-full text-white text-xs font-bold flex items-center justify-center"
@@ -76,10 +81,12 @@ declare const lucide: { createIcons: () => void } | undefined;
       </nav>
 
       <div class="mt-auto pt-4">
-        <div class="bg-white/5 rounded-xl p-3 flex items-center gap-3 border border-white/5"
+        <div class="bg-white/5 rounded-xl p-3 flex items-center gap-3 border border-white/10"
           [class.justify-center]="sidebar.collapsed()">
-          <img [src]="'https://ui-avatars.com/api/?name=' + userName + '&background=3B82F6&color=fff'" alt=""
-            class="w-9 h-9 rounded-full shrink-0">
+          <img [src]="'https://ui-avatars.com/api/?name=' + userName + '&background=0A1628&color=fff&bold=true'" alt=""
+            class="rounded-full shrink-0 ring-2 ring-white/10"
+            [class.w-7]="sidebar.collapsed()" [class.h-7]="sidebar.collapsed()"
+            [class.w-9]="!sidebar.collapsed()" [class.h-9]="!sidebar.collapsed()">
           <div *ngIf="!sidebar.collapsed()" class="min-w-0 flex-1">
             <p class="text-xs text-slate-400">Signed in as</p>
             <p class="text-sm font-semibold text-white truncate">{{ userName }}</p>

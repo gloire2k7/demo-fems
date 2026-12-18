@@ -102,7 +102,7 @@ export class SuperAdminLogs implements OnInit, AfterViewInit {
     this.activityLogs.exportCsv(this.entityFilter, this.searchQuery).subscribe({
       next: (res) => {
         if (res.file_path) {
-          window.open(`http://localhost:8000${res.file_path}`, '_blank');
+          window.open(res.file_path, '_blank');
         }
         this.exporting = false;
       },

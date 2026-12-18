@@ -1,128 +1,87 @@
-<div class="min-h-screen flex font-['Poppins'] overflow-hidden bg-white">
+<div class="auth-shell">
 
-  <!-- LEFT FORM CONTAINER -->
-  <div class="w-full lg:w-[45%] flex flex-col justify-center px-8 sm:px-12 md:px-20 lg:px-24">
-    <div class="max-w-[360px] w-full mx-auto">
-
-      <!-- HEADER -->
-      <div class="mb-8">
-        <h1 class="text-[22px] font-semibold text-[#1B2559] leading-tight tracking-tight">
-          Welcome to FEM<br>
-          <span class="font-extrabold text-[24px]">Sign Up</span> to getting started.
-        </h1>
-        <p class="mt-2 text-[12px] font-medium text-[#A3AED0] tracking-wide">
-          Enter your details to proceed further
-        </p>
-      </div>
-
-      <!-- FORM -->
-      <form (submit)="onSubmit()" class="space-y-4">
-        <!-- Error Message -->
-        <div *ngIf="error" class="text-red-500 text-[11px] font-semibold text-center">
-          {{ error }}
-        </div>
-
-        <!-- Full name -->
-        <div class="group">
-          <label
-            class="block text-[11px] font-bold text-[#A3AED0] uppercase tracking-widest mb-1 ml-1 transform transition-all group-focus-within:text-blue-600">Full Name</label>
-          <div
-            class="relative flex items-center border-b border-[#E0E5F2] group-focus-within:border-blue-500 transition-all pb-1">
-            <input type="text" name="name" [(ngModel)]="name" placeholder="John Doe"
-              class="auth-input w-full bg-transparent border-none py-1 text-[13px] font-semibold text-[#1B2559] outline-none" required />
-            <i data-lucide="user" class="w-3.5 h-3.5 text-[#1B2559] opacity-60"></i>
-          </div>
-        </div>
-
-        <!-- Email -->
-        <div class="group">
-          <label
-            class="block text-[11px] font-bold text-[#A3AED0] uppercase tracking-widest mb-1 ml-1 transform transition-all group-focus-within:text-blue-600">Email</label>
-          <div
-            class="relative flex items-center border-b border-[#E0E5F2] group-focus-within:border-blue-500 transition-all pb-1">
-            <input type="email" name="email" [(ngModel)]="email" placeholder="you@company.com"
-              class="auth-input w-full bg-transparent border-none py-1 text-[13px] font-semibold text-[#1B2559] outline-none" required />
-            <i data-lucide="mail" class="w-3.5 h-3.5 text-[#1B2559] opacity-60"></i>
-          </div>
-        </div>
-
-        <!-- Company Name -->
-        <div class="group">
-          <label
-            class="block text-[11px] font-bold text-[#A3AED0] uppercase tracking-widest mb-1 ml-1 transform transition-all group-focus-within:text-blue-600">Company Name</label>
-          <div
-            class="relative flex items-center border-b border-[#E0E5F2] group-focus-within:border-blue-500 transition-all pb-1">
-            <input type="text" name="company_name" [(ngModel)]="company_name" placeholder="Acme Inc."
-              class="auth-input w-full bg-transparent border-none py-1 text-[13px] font-semibold text-[#1B2559] outline-none" required />
-            <i data-lucide="building" class="w-3.5 h-3.5 text-[#1B2559] opacity-60"></i>
-          </div>
-        </div>
-
-        <!-- Phone & Address (Inline-ish) -->
-        <div class="grid grid-cols-2 gap-4">
-          <div class="group">
-            <label
-              class="block text-[11px] font-bold text-[#A3AED0] uppercase tracking-widest mb-1 ml-1 transform transition-all group-focus-within:text-blue-600">Phone</label>
-            <div
-              class="relative flex items-center border-b border-[#E0E5F2] group-focus-within:border-blue-500 transition-all pb-1">
-              <input type="text" name="phone" [(ngModel)]="phone" placeholder="+123..."
-                class="auth-input w-full bg-transparent border-none py-1 text-[13px] font-semibold text-[#1B2559] outline-none" required />
-            </div>
-          </div>
-          <div class="group">
-            <label
-              class="block text-[11px] font-bold text-[#A3AED0] uppercase tracking-widest mb-1 ml-1 transform transition-all group-focus-within:text-blue-600">Address</label>
-            <div
-              class="relative flex items-center border-b border-[#E0E5F2] group-focus-within:border-blue-500 transition-all pb-1">
-              <input type="text" name="address" [(ngModel)]="address" placeholder="123 Main St"
-                class="auth-input w-full bg-transparent border-none py-1 text-[13px] font-semibold text-[#1B2559] outline-none" required />
-            </div>
-          </div>
-        </div>
-
-        <!-- ACTIONS -->
-        <div class="flex gap-4 pt-4">
-          <button type="submit" [disabled]="isLoading"
-            class="flex-1 bg-[#0B1437] text-white py-2.5 rounded-xl text-[12px] font-black uppercase tracking-widest shadow-xl shadow-blue-900/10 hover:bg-black transition-all transform active:scale-[0.98] disabled:opacity-50">
-            {{ isLoading ? 'Creating account...' : 'Sign Up' }}
-          </button>
-          <button type="button" routerLink="/signin"
-            class="flex-1 bg-[#F4F7FE] text-[#1B2559] py-2.5 rounded-xl text-[12px] font-black uppercase tracking-widest hover:bg-[#E9EDF7] transition-all transform active:scale-[0.98]">
-            Sign In
-          </button>
-        </div>
-      </form>
-
-      <!-- SOCIAL -->
-      <div class="mt-12 text-center">
-        <p class="text-[11px] font-bold text-[#A3AED0] uppercase tracking-[0.2em] mb-6">Or sign in with</p>
-        <div class="flex justify-center gap-5">
-          <button
-            class="w-11 h-11 rounded-xl border border-[#E0E5F2] flex items-center justify-center group hover:bg-[#F4F7FE] transition-all hover:border-[#1B2559]/10">
-            <i data-lucide="twitter" class="w-4 h-4 text-[#A3AED0] group-hover:text-[#1DA1F2] transition-colors"></i>
-          </button>
-          <button
-            class="w-11 h-11 rounded-xl border border-[#E0E5F2] flex items-center justify-center group hover:bg-[#F4F7FE] transition-all hover:border-[#1B2559]/10">
-            <i data-lucide="chrome" class="w-4 h-4 text-[#A3AED0] group-hover:text-[#4285F4] transition-colors"></i>
-          </button>
-          <button
-            class="w-11 h-11 rounded-xl border border-[#E0E5F2] flex items-center justify-center group hover:bg-[#F4F7FE] transition-all hover:border-[#1B2559]/10">
-            <i data-lucide="facebook" class="w-4 h-4 text-[#A3AED0] group-hover:text-[#1877F2] transition-colors"></i>
-          </button>
-        </div>
-      </div>
-
+  <!-- BRAND ART (left on desktop) -->
+  <div class="auth-art">
+    <div class="auth-art-inner auth-art-inner--image-only">
+      <img src="assets/brand/logo-hero.jpeg" alt="CodeBridge Fire Tech Solutions" class="auth-art-figure" />
     </div>
   </div>
 
-  <!-- RIGHT ILLUSTRATION CONTAINER -->
-  <div class="hidden lg:flex w-[55%] bg-[#0B1437] items-center justify-center relative overflow-hidden">
-    <!-- Abstract Shapes -->
-    <div class="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/10 rounded-full blur-[120px]"></div>
-    <div class="absolute bottom-[-5%] left-[-5%] w-[40%] h-[40%] bg-indigo-500/10 rounded-full blur-[100px]"></div>
+  <!-- FORM (right on desktop) -->
+  <div class="auth-form-col">
+    <div class="auth-form-inner">
 
-    <div class="relative z-10 w-full max-w-[500px] px-12">
-      <img src="Image.jpg" class="w-full h-auto drop-shadow-2xl" alt="Illustration">
+      <div class="auth-brand-row">
+        <img src="assets/brand/codebridge-logo.jpeg" alt="CodeBridge Fire Tech Solutions" class="auth-brand-logo" />
+        <span class="auth-brand-name">FEMS</span>
+      </div>
+
+      <p class="auth-eyebrow">Get started</p>
+      <h1 class="auth-title">Create your company account</h1>
+      <p class="auth-subtitle">Register your organisation. An administrator reviews new accounts before access is granted.</p>
+
+      <form (submit)="onSubmit()" class="mt-8">
+        <div *ngIf="error" class="mb-4 rounded-xl bg-red-50 border border-red-100 px-3 py-2.5 text-[13px] font-semibold text-red-600 text-center">
+          {{ error }}
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field-label">Full name</label>
+          <div class="auth-field-box">
+            <i data-lucide="user"></i>
+            <input type="text" name="name" [(ngModel)]="name" placeholder="John Doe" class="auth-input" required />
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field-label">Email</label>
+          <div class="auth-field-box">
+            <i data-lucide="mail"></i>
+            <input type="email" name="email" [(ngModel)]="email" placeholder="you@company.com" class="auth-input" required />
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label class="auth-field-label">Company name</label>
+          <div class="auth-field-box">
+            <i data-lucide="building-2"></i>
+            <input type="text" name="company_name" [(ngModel)]="company_name" placeholder="Acme Inc." class="auth-input" required />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="auth-field">
+            <label class="auth-field-label">Phone</label>
+            <div class="auth-field-box">
+              <i data-lucide="phone"></i>
+              <input type="text" name="phone" [(ngModel)]="phone" placeholder="+250…" class="auth-input" required />
+            </div>
+          </div>
+          <div class="auth-field">
+            <label class="auth-field-label">Address</label>
+            <div class="auth-field-box">
+              <i data-lucide="map-pin"></i>
+              <input type="text" name="address" [(ngModel)]="address" placeholder="123 Main St" class="auth-input" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-3 mt-2">
+          <button type="submit" [disabled]="isLoading" class="auth-btn auth-btn--primary">
+            {{ isLoading ? 'Creating account…' : 'Create account' }}
+          </button>
+          <button type="button" routerLink="/signin" class="auth-btn auth-btn--ghost">Sign in</button>
+        </div>
+      </form>
+
+      <p class="auth-alt">
+        Already registered?
+        <a routerLink="/signin">Sign in</a>
+      </p>
+      <p class="mt-3 text-center text-[13px]">
+        <a routerLink="/" class="font-medium text-slate-400 hover:text-slate-600">← Back to home</a>
+      </p>
+
     </div>
   </div>
 

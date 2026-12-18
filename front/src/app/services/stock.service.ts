@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class StockService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
 
   getSummary(recentPage = 1): Observable<any> {
     return this.http.get(`${this.apiUrl}/extinguishers/stock?recent_page=${recentPage}`, { withCredentials: true });

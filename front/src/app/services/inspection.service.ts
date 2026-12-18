@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class InspectionService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
 
   getStats(): Observable<any> {
     return this.http.get(`${this.apiUrl}/inspection-assignments/stats`, { withCredentials: true });

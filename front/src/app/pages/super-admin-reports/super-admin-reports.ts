@@ -13,7 +13,7 @@ declare const lucide: { createIcons: (opts?: { nameAttr?: string }) => void } | 
     styleUrls: ['./super-admin-reports.css'],
 })
 export class SuperAdminReports implements AfterViewInit, OnInit {
-    apiUrl = 'http://localhost:8000/api';
+    apiUrl = '/api';
     reports: any[] = [];
     totalReports = 0;
     currentPage = 1;
@@ -110,8 +110,7 @@ export class SuperAdminReports implements AfterViewInit, OnInit {
 
     downloadFile(path: string) {
         if (!path) return;
-        const fullUrl = path.startsWith('http') ? path : `http://localhost:8000${path}`;
-        window.open(fullUrl, '_blank');
+        window.open(path, '_blank');
     }
 
     getIconForType(type: string): string {

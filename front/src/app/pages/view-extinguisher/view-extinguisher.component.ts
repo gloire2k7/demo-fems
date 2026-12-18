@@ -7,7 +7,7 @@ import { LocationService } from '../../services/location.service';
 
 declare const lucide: { createIcons: () => void } | undefined;
 
-const API_BASE = 'http://localhost:8000';
+const API_BASE = '';
 
 @Component({
   selector: 'app-view-extinguisher',

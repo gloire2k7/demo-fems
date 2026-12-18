@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 
 declare const lucide: { createIcons: () => void } | undefined;
 
-const API = 'http://localhost:8000';
+const API = '';
 
 @Component({
   selector: 'app-inspector-reports',

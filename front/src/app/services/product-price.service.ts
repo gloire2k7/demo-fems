@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class ProductPriceService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
 
   getPrices(): Observable<{ prices: any[]; types: string[]; capacities: string[] }> {
     return this.http.get<any>(`${this.apiUrl}/product-prices`, { withCredentials: true });

@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class OrderService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api';
+  private apiUrl = '/api';
 
   getOrders(page = 1, limit = 5): Observable<any> {
     return this.http.get(`${this.apiUrl}/orders?page=${page}&limit=${limit}`, { withCredentials: true });

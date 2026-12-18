@@ -1,0 +1,191 @@
+<div class="min-h-screen bg-white text-[#0F2440]">
+
+  <!-- ===== HEADER ===== -->
+  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-slate-200/70">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+      <a routerLink="/" class="flex items-center gap-2.5">
+        <img src="assets/brand/codebridge-logo.jpeg" alt="CodeBridge Fire Tech Solutions" class="app-brand-logo app-brand-logo--lg rounded-xl bg-white p-0.5 shadow-lg shadow-slate-200/80" />
+        <span class="text-base font-extrabold tracking-tight text-[#0A1628]">FEMS</span>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-8 text-xs font-medium text-slate-600">
+        <a href="#features" class="hover:text-[#E31837] transition-colors">Features</a>
+        <a href="#how" class="hover:text-[#E31837] transition-colors">How it works</a>
+        <a href="#roles" class="hover:text-[#E31837] transition-colors">Roles</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5">
+        <a routerLink="/signin" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#0A1628] hover:bg-slate-100 transition-colors">Sign in</a>
+        <a [routerLink]="isAuthed ? '/dashboard' : '/signup'"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#E31837] hover:bg-[#BB1529] transition-colors shadow-lg shadow-[#E31837]/20 lp-btn-shine">
+          {{ isAuthed ? 'Go to dashboard' : 'Get started' }}
+          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="relative overflow-hidden bg-[#060E18] text-white">
+    <div class="absolute inset-0 lp-grid-bg"></div>
+    <div class="absolute -top-24 -right-24 w-[38rem] h-[38rem] rounded-full bg-[#E31837]/25 blur-[130px] pointer-events-none lp-glow-orb"></div>
+    <div class="absolute -bottom-40 -left-24 w-[30rem] h-[30rem] rounded-full bg-[#0F2440]/30 blur-[120px] pointer-events-none lp-glow-orb-2"></div>
+
+    <div class="relative max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20 grid lg:grid-cols-2 gap-12 items-center">
+      <div class="lp-slide-left lp-hero-content">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-semibold tracking-wide mx-auto lg:mx-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 lp-pulse-dot"></span>
+          Fire Extinguisher Management System
+        </span>
+
+        <h1 class="mt-5 text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-[1.1] tracking-tight">
+          Every extinguisher,<br>
+          <span class="text-[#FF4060]">inspected</span> and accounted for.
+        </h1>
+
+        <p class="mt-4 text-sm text-white/70 max-w-xl leading-relaxed mx-auto lg:mx-0">
+          FEMS brings inventory, inspections, maintenance, orders and compliance into one portal — across every client site and location.
+        </p>
+
+        <div class="mt-6 flex flex-wrap gap-2.5 lp-hero-actions">
+          <a [routerLink]="isAuthed ? '/dashboard' : '/signup'"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#E31837] hover:bg-[#BB1529] transition-colors shadow-xl shadow-[#E31837]/30 lp-btn-shine">
+            {{ isAuthed ? 'Go to dashboard' : 'Create your account' }}
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </a>
+          <a routerLink="/signin"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-colors">
+            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            Sign in
+          </a>
+        </div>
+
+        <p class="mt-4 text-[10px] text-white/45">New company registrations are reviewed by an administrator before access is granted.</p>
+      </div>
+
+      <!-- Hero visual -->
+      <div class="relative lp-slide-right hidden lg:block">
+        <div class="relative mx-auto w-[22rem] rounded-3xl bg-white/[0.04] border border-white/10 p-5 backdrop-blur lp-float lp-hero-logo-wrap">
+          <img src="assets/brand/logo-hero.jpeg" alt="CodeBridge Fire Tech Solutions" class="w-full rounded-2xl drop-shadow-[0_30px_60px_rgba(0,0,0,0.5)] object-contain" />
+        </div>
+
+        <div class="absolute -left-6 top-10 bg-white rounded-2xl shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5 w-48 lp-float-card-1">
+          <span class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i></span>
+          <div><p class="text-[10px] text-slate-400 font-medium">Inspections passed</p><p class="text-sm font-extrabold text-[#0A1628]">1,284</p></div>
+        </div>
+        <div class="absolute -right-6 bottom-12 bg-white rounded-2xl shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5 w-48 lp-float-card-2">
+          <span class="w-8 h-8 rounded-xl bg-[#FFE8EC] flex items-center justify-center"><i data-lucide="siren" class="w-4 h-4 text-[#E31837]"></i></span>
+          <div><p class="text-[10px] text-slate-400 font-medium">Due this week</p><p class="text-sm font-extrabold text-[#0A1628]">37 units</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TRUST STRIP ===== -->
+  <div class="border-y border-slate-200/70 bg-slate-50">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-xs font-semibold text-slate-500">
+      <span class="flex items-center gap-2"><i data-lucide="warehouse" class="w-3.5 h-3.5 text-[#E31837]"></i> Facilities teams</span>
+      <span class="flex items-center gap-2"><i data-lucide="hard-hat" class="w-3.5 h-3.5 text-[#E31837]"></i> Safety officers</span>
+      <span class="flex items-center gap-2"><i data-lucide="truck" class="w-3.5 h-3.5 text-[#E31837]"></i> Service providers</span>
+      <span class="flex items-center gap-2"><i data-lucide="building" class="w-3.5 h-3.5 text-[#E31837]"></i> Multi-site organisations</span>
+    </div>
+  </div>
+
+  <!-- ===== FEATURES ===== -->
+  <section id="features" class="max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20">
+    <div class="lp-section-head lp-fade">
+      <span class="lp-section-label">What's inside</span>
+      <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A1628]">One system for the whole fire-safety lifecycle</h2>
+      <p class="mt-3 text-slate-500 text-sm">From the first serial number you register to the compliance report you export — it's all connected.</p>
+    </div>
+
+    <div class="mt-11 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <article *ngFor="let f of features"
+        class="lp-reveal group rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 hover:border-[#E31837]/40 hover:shadow-xl hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 text-center sm:text-left lp-card-center-text">
+        <span class="w-10 h-10 rounded-xl bg-[#FFF5F7] group-hover:bg-[#E31837] flex items-center justify-center transition-colors duration-300 lp-feature-icon-wrap">
+          <i [attr.data-lucide]="f.icon" class="w-5 h-5 text-[#E31837] group-hover:text-white transition-colors duration-300"></i>
+        </span>
+        <h3 class="mt-4 text-base font-bold text-[#0A1628]">{{ f.title }}</h3>
+        <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">{{ f.text }}</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section id="how" class="bg-[#060E18] text-white relative overflow-hidden">
+    <div class="absolute -top-32 right-0 w-[32rem] h-[32rem] rounded-full bg-[#E31837]/12 blur-[130px] pointer-events-none lp-glow-orb"></div>
+    <div class="relative max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20">
+      <div class="lp-section-head lp-section-head--light lp-fade">
+        <span class="lp-section-label lp-section-label--dark">How it works</span>
+        <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">Up and running in three steps</h2>
+      </div>
+
+      <div class="mt-11 grid md:grid-cols-3 gap-5">
+        <div *ngFor="let s of steps" class="lp-step-reveal rounded-2xl bg-white/[0.04] border border-white/10 p-6 text-center hover:bg-white/[0.07] hover:border-white/20 transition-all duration-300">
+          <span class="text-3xl font-extrabold text-[#FF4060]/80">{{ s.n }}</span>
+          <h3 class="mt-3 text-base font-bold">{{ s.title }}</h3>
+          <p class="mt-1.5 text-xs text-white/60 leading-relaxed">{{ s.text }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ROLES ===== -->
+  <section id="roles" class="max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20">
+    <div class="lp-section-head lp-fade">
+      <span class="lp-section-label">Built for every seat</span>
+      <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A1628]">Role-based from the ground up</h2>
+      <p class="mt-3 text-slate-500 text-sm">Everyone shares one portal; each person sees exactly the modules they're granted.</p>
+    </div>
+
+    <div class="mt-11 grid md:grid-cols-3 gap-4">
+      <article *ngFor="let r of roles" class="lp-reveal rounded-2xl border border-slate-200 bg-white p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
+        <span class="w-10 h-10 rounded-xl bg-[#0A1628] flex items-center justify-center mx-auto">
+          <i [attr.data-lucide]="r.icon" class="w-5 h-5 text-white"></i>
+        </span>
+        <h3 class="mt-4 text-base font-bold text-[#0A1628]">{{ r.title }}</h3>
+        <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">{{ r.text }}</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===== CTA BAND ===== -->
+  <section class="px-5 sm:px-8 pb-16">
+    <div class="max-w-6xl mx-auto rounded-3xl bg-gradient-to-br from-[#E31837] to-[#8F1122] px-7 py-11 sm:py-14 text-center text-white relative overflow-hidden lp-fade">
+      <div class="absolute inset-0 opacity-30 lp-grid-bg"></div>
+      <div class="relative">
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Get your extinguishers under control</h2>
+        <p class="mt-3 text-white/80 max-w-xl mx-auto text-sm">Register your company today and bring every unit, inspection and service record into one place.</p>
+        <div class="mt-6 flex flex-wrap justify-center gap-2.5">
+          <a [routerLink]="isAuthed ? '/dashboard' : '/signup'"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-[#E31837] bg-white hover:bg-slate-100 transition-colors shadow-xl lp-btn-shine">
+            {{ isAuthed ? 'Go to dashboard' : 'Create your account' }}
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </a>
+          <a routerLink="/signin"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/25 transition-colors">
+            Sign in
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="border-t border-slate-200 bg-white">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <img src="assets/brand/codebridge-logo.jpeg" alt="CodeBridge Fire Tech Solutions" class="app-brand-logo app-brand-logo--sm rounded-lg bg-white p-0.5 border border-slate-200" />
+        <span class="text-xs font-extrabold tracking-tight text-[#0A1628]">FEMS</span>
+        <span class="text-xs text-slate-400">— Fire Extinguisher Management System</span>
+      </div>
+      <div class="flex items-center gap-6 text-xs font-medium text-slate-500">
+        <a href="#features" class="hover:text-[#E31837] transition-colors">Features</a>
+        <a routerLink="/signin" class="hover:text-[#E31837] transition-colors">Sign in</a>
+        <a routerLink="/signup" class="hover:text-[#E31837] transition-colors">Register</a>
+      </div>
+      <p class="text-[10px] text-slate-400">© {{ year }} FEMS. All rights reserved.</p>
+    </div>
+  </footer>
+
+</div>

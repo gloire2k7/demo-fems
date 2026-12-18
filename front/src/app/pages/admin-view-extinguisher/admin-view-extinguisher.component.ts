@@ -101,7 +101,7 @@ export class AdminViewExtinguisherComponent implements OnInit, AfterViewInit {
 
     downloadLabel() {
         if (this.extinguisher?.label_pdf_path) {
-            window.open(`http://localhost:8000${this.extinguisher.label_pdf_path}`, '_blank');
+            window.open(this.extinguisher.label_pdf_path, '_blank');
         }
     }
 }

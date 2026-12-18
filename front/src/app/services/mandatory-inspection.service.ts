@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class MandatoryInspectionService {
   private http = inject(HttpClient);
-  private apiUrl = 'http://localhost:8000/api/mandatory-inspections';
+  private apiUrl = '/api/mandatory-inspections';
 
   getTypes(): Observable<any[]> {
     return this.http.get<any[]>(`${this.apiUrl}/types`, { withCredentials: true });

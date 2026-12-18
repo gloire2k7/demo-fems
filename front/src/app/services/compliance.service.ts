@@ -21,6 +21,6 @@ export class ComplianceService {
   private http = inject(HttpClient);
 
   getAlerts(): Observable<{ alerts: ComplianceAlert[]; urgentCount: number; highCount: number }> {
-    return this.http.get<any>('http://localhost:8000/api/compliance/alerts', { withCredentials: true });
+    return this.http.get<any>('/api/compliance/alerts', { withCredentials: true });
   }
 }
