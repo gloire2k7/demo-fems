@@ -3,7 +3,8 @@
  * FEMS v2 migration — permissions, client approval, order fields, stock log, superadmin seed.
  * Run once: php database/migrate_v2.php  OR open in browser.
  */
-require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../config/bootstrap.php';
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit('Migrations can only be run from the command line.'); }
 
 $pdo = Database::getConnection();
 $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -74,19 +75,17 @@ foreach ($permInserts as [$key, $label, $desc]) {
 }
 echo "<li style='color:green'>Permissions seeded</li>";
 
-// Seed super admin (superadmin@fems.com / SuperAdmin@123)
-$email = 'superadmin@fems.com';
-$hash = password_hash('SuperAdmin@123', PASSWORD_DEFAULT);
+// Seed the initial Super Admin (only if it does not exist yet — never reset an existing password).
+$email = (string) env('SUPERADMIN_EMAIL', 'superadmin@fems.com');
+$password = (string) env('SUPERADMIN_PASSWORD', 'SuperAdmin@123');
 $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
 $stmt->execute([$email]);
 if (!$stmt->fetch()) {
     $pdo->prepare("INSERT INTO users (name, email, password, role_id, status) VALUES ('Super Admin', ?, ?, 1, 'active')")
-        ->execute([$email, $hash]);
-    echo "<li style='color:green'>Super Admin created: superadmin@fems.com / SuperAdmin@123</li>";
+        ->execute([$email, password_hash($password, PASSWORD_DEFAULT)]);
+    echo "<li style='color:green'>Super Admin created: " . htmlspecialchars($email) . "</li>";
 } else {
-    $pdo->prepare("UPDATE users SET password = ?, status = 'active', role_id = 1 WHERE email = ?")
-        ->execute([$hash, $email]);
-    echo "<li style='color:green'>Super Admin updated: superadmin@fems.com / SuperAdmin@123</li>";
+    echo "<li style='color:orange'>Super Admin already exists: " . htmlspecialchars($email) . " (password unchanged)</li>";
 }
 
-echo "</ul><p><strong>Done.</strong> Super Admin login: <code>superadmin@fems.com</code> / <code>SuperAdmin@123</code></p>";
+echo "</ul><p><strong>Done.</strong></p>";

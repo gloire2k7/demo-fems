@@ -1,4 +1,15 @@
+Options -Indexes
 RewriteEngine On
+
+# Never serve dotfiles (.env, .git, ...), source, config, migrations or logs.
+RewriteRule (^|/)\. - [F,L]
+RewriteRule ^(config|database|helpers|models|controllers|Core|middleware|routes|logs|front|docker)(/|$) - [F,L]
+RewriteRule \.(sql|log|md|txt|lock|json|yml|yaml|sh|example)$ - [F,L]
+
+# Uploaded files: serve directly, never execute PHP from there.
+RewriteRule ^uploads/.*\.(php|phtml|phar)$ - [F,L]
+
+# Everything else goes to the API front controller.
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(.*)$ index.php [QSA,L]

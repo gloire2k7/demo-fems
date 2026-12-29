@@ -1,0 +1,10 @@
+.git
+front/node_modules
+front/dist
+front/.angular
+logs
+uploads/qrcodes
+uploads/labels
+uploads/reports
+uploads/order_zips
+.env
