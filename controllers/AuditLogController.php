@@ -34,8 +34,8 @@ class AuditLogController extends Controller
         $search = !empty($_GET['search']) ? trim($_GET['search']) : null;
         $rows = $this->model->exportAll($entity, $search);
 
-        $filename = 'fems_activity_logs_' . date('Ymd_His') . '.csv';
-        $path = __DIR__ . '/../uploads/reports/' . $filename;
+        $filename = 'fems_activity_logs_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.csv';
+        $path = __DIR__ . '/../uploads/exports/' . $filename;
         if (!is_dir(dirname($path))) {
             mkdir(dirname($path), 0777, true);
         }
@@ -65,7 +65,7 @@ class AuditLogController extends Controller
 
         $this->jsonResponse([
             'message'   => 'Export ready',
-            'file_path' => '/uploads/reports/' . $filename,
+            'file_path' => '/uploads/exports/' . $filename,
         ]);
     }
 

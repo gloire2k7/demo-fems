@@ -16,14 +16,14 @@ class ServiceController extends Controller
     {
         AuthMiddleware::hasRoleOrPermission(['Company User'], 'service.request');
         $user = $_SESSION['user_id'];
-        $company_id = $_SESSION['company_id'];
+        $company_id = $_SESSION['company_id'] ?? null;
 
         $ext = $this->extModel->findById($id);
         if (!$ext) {
             $this->jsonResponse(["message" => "Extinguisher not found"], 404);
         }
 
-        if ($ext['client_id'] != $company_id) {
+        if (empty($company_id) || (int) $ext['client_id'] !== (int) $company_id) {
             $this->jsonResponse(["message" => "Unauthorized access to this extinguisher"], 403);
         }
 
@@ -37,14 +37,14 @@ class ServiceController extends Controller
     public function requestMaintenance($id)
     {
         AuthMiddleware::hasRoleOrPermission(['Company User'], 'service.request');
-        $company_id = $_SESSION['company_id'];
+        $company_id = $_SESSION['company_id'] ?? null;
 
         $ext = $this->extModel->findById($id);
         if (!$ext) {
             $this->jsonResponse(["message" => "Extinguisher not found"], 404);
         }
 
-        if ($ext['client_id'] != $company_id) {
+        if (empty($company_id) || (int) $ext['client_id'] !== (int) $company_id) {
             $this->jsonResponse(["message" => "Unauthorized access to this extinguisher"], 403);
         }
 

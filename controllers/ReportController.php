@@ -39,15 +39,25 @@ class ReportController extends Controller
         AuthMiddleware::hasRoleOrPermission(['Super Admin', 'Admin'], 'reports.view');
 
         $db = Database::getConnection();
-        $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+        $page = isset($_GET['page']) ? max(1, (int) $_GET['page']) : 1;
         $limit = 5;
         $offset = ($page - 1) * $limit;
 
-        $stmt = $db->prepare("SELECT COUNT(*) FROM generated_reports");
+        // Company users only ever see the reports they generated themselves.
+        $ownOnly = ($role === 'Company User');
+        $where = $ownOnly ? 'WHERE user_id = :uid' : '';
+
+        $stmt = $db->prepare("SELECT COUNT(*) FROM generated_reports $where");
+        if ($ownOnly) {
+            $stmt->bindValue(':uid', (int) $_SESSION['user_id'], PDO::PARAM_INT);
+        }
         $stmt->execute();
         $totalReports = $stmt->fetchColumn();
 
-        $stmt = $db->prepare("SELECT * FROM generated_reports ORDER BY created_at DESC LIMIT :limit OFFSET :offset");
+        $stmt = $db->prepare("SELECT * FROM generated_reports $where ORDER BY created_at DESC LIMIT :limit OFFSET :offset");
+        if ($ownOnly) {
+            $stmt->bindValue(':uid', (int) $_SESSION['user_id'], PDO::PARAM_INT);
+        }
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
@@ -66,20 +76,44 @@ class ReportController extends Controller
         AuthMiddleware::check();
         $role = $_SESSION['role_name'] ?? '';
 
-        $type = isset($_POST['type']) ? $_POST['type'] : 'inventory';
-        $format = isset($_POST['format']) ? $_POST['format'] : 'pdf';
-        $startDate = isset($_POST['start_date']) ? $_POST['start_date'] : null;
-        $endDate = isset($_POST['end_date']) ? $_POST['end_date'] : null;
-        $userId = null;
+        // Accept both form posts and JSON bodies.
+        $input = $_POST ?: ($this->getJsonInput() ?: []);
+        $type = (string) ($input['type'] ?? 'inventory');
+        $format = strtolower((string) ($input['format'] ?? 'pdf'));
+        $startDate = $this->validDate($input['start_date'] ?? null);
+        $endDate = $this->validDate($input['end_date'] ?? null);
+        $userId = (int) $_SESSION['user_id'];
+        $companyId = isset($_SESSION['company_id']) ? (int) $_SESSION['company_id'] : 0;
+
+        if (!in_array($format, ['csv', 'pdf'], true)) {
+            $this->jsonResponse(["message" => "Format must be csv or pdf"], 400);
+        }
+        if (!empty($input['start_date']) && !$startDate || !empty($input['end_date']) && !$endDate) {
+            $this->jsonResponse(["message" => "Dates must be in YYYY-MM-DD format"], 400);
+        }
+        if ($startDate && $endDate && $startDate > $endDate) {
+            $this->jsonResponse(["message" => "Start date must be before end date"], 400);
+        }
 
         if ($role === 'Inspector') {
             if ($type !== 'my_inspections') {
                 $this->jsonResponse(["message" => "Inspectors can only generate my_inspections reports"], 403);
             }
-            $userId = (int) $_SESSION['user_id'];
+        } elseif ($role === 'Company User') {
+            // Clients only get reports about their own company.
+            AuthMiddleware::hasPermission('reports.generate');
+            if (!$companyId || !in_array($type, ['my_units', 'my_compliance', 'my_orders'], true)) {
+                $this->jsonResponse(["message" => "This report type is not available for your account"], 403);
+            }
         } else {
             AuthMiddleware::hasRoleOrPermission(['Super Admin', 'Admin'], 'reports.generate');
+            if (strpos($type, 'my_') === 0) {
+                $this->jsonResponse(["message" => "Invalid report type"], 400);
+            }
         }
+        $rangeParams = ($startDate && $endDate)
+            ? [':start' => $startDate . ' 00:00:00', ':end' => $endDate . ' 23:59:59']
+            : [];
 
         require_once __DIR__ . '/../helpers/report_pdf_helper.php';
         require_once __DIR__ . '/../helpers/excel_helper.php';
@@ -111,28 +145,24 @@ class ReportController extends Controller
             case 'inventory':
                 $title = "Inventory Report";
                 $headers = ['ID', 'Serial', 'Type', 'Capacity', 'Status', 'Client'];
-                $where = ($startDate && $endDate)
-                    ? "WHERE f.created_at BETWEEN '{$startDate} 00:00:00' AND '{$endDate} 23:59:59'"
-                    : '';
+                $where = $rangeParams ? "WHERE f.created_at BETWEEN :start AND :end" : '';
                 $query = "SELECT f.id, f.serial_number, f.type, f.capacity, f.status, c.company_name
                           FROM fire_extinguishers f
                           LEFT JOIN clients c ON f.client_id = c.id $where ORDER BY f.created_at DESC";
                 $stmt = $db->prepare($query);
-                $stmt->execute();
+                $stmt->execute($rangeParams);
                 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 break;
 
             case 'orders':
                 $title = "Orders Report";
                 $headers = ['ID', 'Client', 'Status', 'Total (RWF)', 'Date'];
-                $where = ($startDate && $endDate)
-                    ? "WHERE o.created_at BETWEEN '{$startDate} 00:00:00' AND '{$endDate} 23:59:59'"
-                    : '';
+                $where = $rangeParams ? "WHERE o.created_at BETWEEN :start AND :end" : '';
                 $query = "SELECT o.id, c.company_name, o.status, o.total_price, DATE(o.created_at) as order_date
                           FROM orders o LEFT JOIN clients c ON o.client_id = c.id
                           $where ORDER BY o.created_at DESC";
                 $stmt = $db->prepare($query);
-                $stmt->execute();
+                $stmt->execute($rangeParams);
                 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 break;
 
@@ -151,11 +181,12 @@ class ReportController extends Controller
             case 'compliance':
                 $title = "Inspection Compliance Report";
                 $headers = ['Ext. ID', 'Serial', 'Type', 'Last Inspection', 'Next Due', 'Status'];
-                $query = "SELECT f.id, f.serial_number, f.type, MAX(i.inspection_date) as last_insp, i.next_due_date, f.status
+                $query = "SELECT f.id, f.serial_number, f.type, MAX(i.inspection_date) AS last_insp,
+                                 MAX(i.next_due_date) AS next_due, f.status
                           FROM fire_extinguishers f
                           JOIN inspections i ON f.id = i.extinguisher_id
-                          GROUP BY f.id
-                          HAVING i.next_due_date < CURDATE() OR i.next_due_date IS NULL";
+                          GROUP BY f.id, f.serial_number, f.type, f.status
+                          HAVING next_due < CURDATE() OR next_due IS NULL";
                 $stmt = $db->prepare($query);
                 $stmt->execute();
                 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -182,13 +213,61 @@ class ReportController extends Controller
                 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 break;
 
+            // ---- Client-scoped reports (Company User) ----
+            case 'my_units':
+                $title = "My Extinguishers Report";
+                $headers = ['Serial', 'Type', 'Capacity (kg)', 'Status', 'Location', 'Expiry Date'];
+                $stmt = $db->prepare(
+                    "SELECT f.serial_number, f.type, f.capacity, f.status, l.location_name, f.expiry_date
+                     FROM fire_extinguishers f
+                     LEFT JOIN locations l ON l.id = f.location_id
+                     WHERE f.client_id = :cid
+                     ORDER BY l.location_name, f.serial_number"
+                );
+                $stmt->execute([':cid' => $companyId]);
+                $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                break;
+
+            case 'my_compliance':
+                $title = "Compliance Status Report";
+                $headers = ['Serial', 'Type', 'Location', 'Status', 'Expiry Date', 'Compliance'];
+                $stmt = $db->prepare(
+                    "SELECT f.serial_number, f.type, l.location_name, f.status, f.expiry_date,
+                            CASE
+                              WHEN f.status IN ('expired', 'condemned') OR f.expiry_date < CURDATE() THEN 'Non-compliant'
+                              WHEN f.status IN ('requires_refill', 'requires_maintenance', 'unfilled', 'under_maintenance') THEN 'Action required'
+                              WHEN f.expiry_date < DATE_ADD(CURDATE(), INTERVAL 30 DAY) THEN 'Due within 30 days'
+                              ELSE 'Compliant'
+                            END AS compliance
+                     FROM fire_extinguishers f
+                     LEFT JOIN locations l ON l.id = f.location_id
+                     WHERE f.client_id = :cid
+                     ORDER BY f.expiry_date IS NULL, f.expiry_date"
+                );
+                $stmt->execute([':cid' => $companyId]);
+                $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                break;
+
+            case 'my_orders':
+                $title = "My Orders Report";
+                $headers = ['Order #', 'Type', 'Capacity (kg)', 'Quantity', 'Status', 'Total (RWF)', 'Date'];
+                $where = 'WHERE o.client_id = :cid' . ($rangeParams ? ' AND o.created_at BETWEEN :start AND :end' : '');
+                $stmt = $db->prepare(
+                    "SELECT o.id, o.type, o.capacity, o.quantity, o.status, o.total_price, DATE(o.created_at) AS order_date
+                     FROM orders o $where ORDER BY o.created_at DESC"
+                );
+                $stmt->execute([':cid' => $companyId] + $rangeParams);
+                $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                break;
+
             default:
                 $this->jsonResponse(["message" => "Invalid report type"], 400);
         }
 
         $reportName = $title . ($startDate && $endDate ? " - ($startDate to $endDate)" : " - " . date('Y-m-d'));
         $dateRange = ($startDate && $endDate) ? "{$startDate} to {$endDate}" : null;
-        $fileName = str_replace([' ', '/', '\\'], '_', strtolower($reportName)) . '_' . time() . '.' . $format;
+        // Random suffix: files under /uploads are publicly served, so names must not be guessable.
+        $fileName = preg_replace('/[^a-z0-9_\-]+/', '_', strtolower($title)) . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.' . $format;
         $uploadDir = __DIR__ . '/../uploads/reports/';
         
         if (!file_exists($uploadDir)) {
@@ -229,7 +308,7 @@ class ReportController extends Controller
         AuthMiddleware::hasRoleOrPermission(['Super Admin', 'Admin'], 'reports.export');
 
         $uploadDir = __DIR__ . '/../uploads/reports/';
-        $zipName = 'fems_reports_' . date('Ymd_His') . '.zip';
+        $zipName = 'fems_reports_' . date('Ymd_His') . '_' . bin2hex(random_bytes(6)) . '.zip';
         $zipPath = $uploadDir . $zipName;
 
         if (!file_exists($uploadDir)) {
@@ -241,23 +320,24 @@ class ReportController extends Controller
             $this->jsonResponse(["message" => "Could not create ZIP file"], 500);
         }
 
-        $files = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($uploadDir),
-            RecursiveIteratorIterator::LEAVES_ONLY
-        );
-
-        foreach ($files as $name => $file) {
-            if (!$file->isDir()) {
-                $filePath = $file->getRealPath();
-                $relativePath = substr($filePath, strlen($uploadDir));
-                
-                // Skip the ZIP itself if it was already partially created
-                if (basename($filePath) !== $zipName) {
-                    $zip->addFile($filePath, $relativePath);
-                }
+        // Only include files recorded as generated reports (never activity-log
+        // exports or earlier ZIPs that also live in this folder).
+        $baseDir = realpath($uploadDir);
+        $rows = Database::getConnection()->query("SELECT file_path FROM generated_reports")->fetchAll(PDO::FETCH_COLUMN);
+        $added = 0;
+        foreach (array_unique($rows) as $publicPath) {
+            $filePath = realpath(__DIR__ . '/..' . $publicPath);
+            if ($filePath && $baseDir && strpos($filePath, $baseDir . DIRECTORY_SEPARATOR) === 0 && is_file($filePath)) {
+                $zip->addFile($filePath, basename($filePath));
+                $added++;
             }
         }
 
+        if ($added === 0) {
+            $zip->close();
+            @unlink($zipPath);
+            $this->jsonResponse(["message" => "No reports found"], 404);
+        }
         $zip->close();
 
         if (file_exists($zipPath)) {
@@ -270,5 +350,15 @@ class ReportController extends Controller
         } else {
             $this->jsonResponse(["message" => "Failed to generate ZIP"], 500);
         }
+    }
+
+    /** Return the date if it is a valid YYYY-MM-DD string, otherwise null. */
+    private function validDate($value): ?string
+    {
+        if (!is_string($value) || $value === '') {
+            return null;
+        }
+        $d = DateTime::createFromFormat('!Y-m-d', $value);
+        return ($d && $d->format('Y-m-d') === $value) ? $value : null;
     }
 }

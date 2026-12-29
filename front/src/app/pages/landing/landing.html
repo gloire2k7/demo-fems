@@ -1,169 +1,348 @@
 <div class="min-h-screen bg-white text-[#0F2440]">
 
+  <a href="#main" class="lp-skip-link">Skip to content</a>
+
   <!-- ===== HEADER ===== -->
-  <header class="sticky top-0 z-40 bg-white/85 backdrop-blur border-b border-slate-200/70">
-    <div class="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
-      <a routerLink="/" class="flex items-center gap-2.5">
-        <img src="assets/brand/codebridge-logo.jpeg" alt="CodeBridge Fire Tech Solutions" class="app-brand-logo app-brand-logo--lg rounded-xl bg-white p-0.5 shadow-lg shadow-slate-200/80" />
-        <span class="text-base font-extrabold tracking-tight text-[#0A1628]">FEMS</span>
+  <header class="lp-header sticky top-0 z-50 transition-all duration-300"
+    [class.lp-header--scrolled]="scrolled || menuOpen">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-6">
+      <a routerLink="/" class="flex items-center gap-3 shrink-0" aria-label="FEMS home">
+        <img src="assets/brand/codebridge-logo.png" alt="Codebridge Fire Tech Solutions" class="h-9 w-auto" width="166" height="36" />
+        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-[#0A1628] text-white text-[11px] font-bold tracking-wider">FEMS</span>
       </a>
 
-      <nav class="hidden md:flex items-center gap-8 text-xs font-medium text-slate-600">
-        <a href="#features" class="hover:text-[#E31837] transition-colors">Features</a>
-        <a href="#how" class="hover:text-[#E31837] transition-colors">How it works</a>
-        <a href="#roles" class="hover:text-[#E31837] transition-colors">Roles</a>
+      <nav class="hidden lg:flex items-center gap-1 text-sm font-medium text-slate-600" aria-label="Primary">
+        <a *ngFor="let n of nav" [href]="n.href" class="lp-nav-link">{{ n.label }}</a>
       </nav>
 
-      <div class="flex items-center gap-2.5">
-        <a routerLink="/signin" class="hidden sm:inline-flex px-3.5 py-1.5 rounded-xl text-xs font-semibold text-[#0A1628] hover:bg-slate-100 transition-colors">Sign in</a>
+      <div class="flex items-center gap-2">
+        <a routerLink="/signin" class="hidden sm:inline-flex px-4 py-2 rounded-xl text-sm font-semibold text-[#0A1628] hover:bg-slate-100 transition-colors">Sign in</a>
         <a [routerLink]="isAuthed ? '/dashboard' : '/signup'"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white bg-[#E31837] hover:bg-[#BB1529] transition-colors shadow-lg shadow-[#E31837]/20 lp-btn-shine">
+          class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-white bg-[#E31837] hover:bg-[#BB1529] transition-colors shadow-lg shadow-[#E31837]/25 lp-btn-shine">
           {{ isAuthed ? 'Go to dashboard' : 'Get started' }}
-          <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
         </a>
+        <button type="button" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-xl text-[#0A1628] hover:bg-slate-100"
+          (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-controls="lp-mobile-menu" aria-label="Toggle menu">
+          <span [class.hidden]="menuOpen"><i data-lucide="menu" class="w-5 h-5"></i></span>
+          <span [class.hidden]="!menuOpen"><i data-lucide="x" class="w-5 h-5"></i></span>
+        </button>
       </div>
     </div>
+
+    <!-- Mobile menu -->
+    <div id="lp-mobile-menu" class="lg:hidden border-t border-slate-200 bg-white" [class.hidden]="!menuOpen">
+      <nav class="max-w-7xl mx-auto px-5 py-4 flex flex-col gap-1" aria-label="Mobile">
+        <a *ngFor="let n of nav" [href]="n.href" (click)="closeMenu()"
+          class="px-3 py-2.5 rounded-lg text-base font-medium text-slate-700 hover:bg-slate-50">{{ n.label }}</a>
+        <div class="grid grid-cols-2 gap-2 pt-3 mt-2 border-t border-slate-100">
+          <a routerLink="/signin" class="text-center px-4 py-2.5 rounded-xl text-sm font-semibold text-[#0A1628] border border-slate-200">Sign in</a>
+          <a [routerLink]="isAuthed ? '/dashboard' : '/signup'" class="text-center px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-[#E31837]">
+            {{ isAuthed ? 'Dashboard' : 'Get started' }}
+          </a>
+        </div>
+      </nav>
+    </div>
   </header>
+
+  <main id="main">
 
   <!-- ===== HERO ===== -->
   <section class="relative overflow-hidden bg-[#060E18] text-white">
     <div class="absolute inset-0 lp-grid-bg"></div>
-    <div class="absolute -top-24 -right-24 w-[38rem] h-[38rem] rounded-full bg-[#E31837]/25 blur-[130px] pointer-events-none lp-glow-orb"></div>
-    <div class="absolute -bottom-40 -left-24 w-[30rem] h-[30rem] rounded-full bg-[#0F2440]/30 blur-[120px] pointer-events-none lp-glow-orb-2"></div>
+    <div class="absolute -top-32 -right-24 w-[40rem] h-[40rem] rounded-full bg-[#E31837]/25 blur-[140px] pointer-events-none lp-glow-orb"></div>
+    <div class="absolute -bottom-48 -left-32 w-[34rem] h-[34rem] rounded-full bg-[#2E8B9A]/25 blur-[130px] pointer-events-none lp-glow-orb-2"></div>
 
-    <div class="relative max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20 grid lg:grid-cols-2 gap-12 items-center">
+    <div class="relative max-w-7xl mx-auto px-5 sm:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28 grid grid-cols-1 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-14 items-center">
       <div class="lp-slide-left lp-hero-content">
-        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[10px] font-semibold tracking-wide mx-auto lg:mx-0">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 lp-pulse-dot"></span>
-          Fire Extinguisher Management System
+        <span class="inline-flex items-center gap-2.5 pl-1.5 pr-3.5 py-1.5 rounded-full bg-white/[0.07] border border-white/15 text-xs font-medium text-white/80">
+          <img src="assets/brand/logo-mark.png" alt="" class="w-6 h-6 rounded-full bg-white p-0.5" width="24" height="24" />
+          Fire safety management by Codebridge
         </span>
 
-        <h1 class="mt-5 text-3xl sm:text-4xl lg:text-[2.65rem] font-extrabold leading-[1.1] tracking-tight">
-          Every extinguisher,<br>
-          <span class="text-[#FF4060]">inspected</span> and accounted for.
+        <h1 class="mt-6 text-4xl sm:text-5xl lg:text-[3.6rem] font-extrabold leading-[1.05] tracking-tight">
+          Every extinguisher <br class="hidden sm:block"><span class="lp-gradient-text">inspected, tracked</span><br class="hidden sm:block"> and audit-ready.
         </h1>
 
-        <p class="mt-4 text-sm text-white/70 max-w-xl leading-relaxed mx-auto lg:mx-0">
-          FEMS brings inventory, inspections, maintenance, orders and compliance into one portal — across every client site and location.
+        <p class="mt-6 text-base sm:text-lg text-white/70 max-w-xl leading-relaxed mx-auto lg:mx-0">
+          FEMS brings your inventory, inspections, servicing, orders and compliance reports into one portal, for every client site.
         </p>
 
-        <div class="mt-6 flex flex-wrap gap-2.5 lp-hero-actions">
+        <div class="mt-8 flex flex-wrap gap-3 lp-hero-actions">
           <a [routerLink]="isAuthed ? '/dashboard' : '/signup'"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-[#E31837] hover:bg-[#BB1529] transition-colors shadow-xl shadow-[#E31837]/30 lp-btn-shine">
-            {{ isAuthed ? 'Go to dashboard' : 'Create your account' }}
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-[#E31837] hover:bg-[#BB1529] transition-colors shadow-xl shadow-[#E31837]/30 lp-btn-shine">
+            {{ isAuthed ? 'Go to dashboard' : 'Register your company' }}
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </a>
           <a routerLink="/signin"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-colors">
-            <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-white/10 hover:bg-white/15 border border-white/15 transition-colors">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
             Sign in
           </a>
         </div>
 
-        <p class="mt-4 text-[10px] text-white/45">New company registrations are reviewed by an administrator before access is granted.</p>
+        <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70 lp-hero-actions">
+          <li *ngFor="let p of heroPoints" class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-emerald-400/15 flex items-center justify-center">
+              <i data-lucide="check" class="w-3 h-3 text-emerald-300"></i>
+            </span>
+            {{ p }}
+          </li>
+        </ul>
       </div>
 
-      <!-- Hero visual -->
-      <div class="relative lp-slide-right hidden lg:block">
-        <div class="relative mx-auto w-[22rem] rounded-3xl bg-white/[0.04] border border-white/10 p-5 backdrop-blur lp-float lp-hero-logo-wrap">
-          <img src="assets/brand/logo-hero.jpeg" alt="CodeBridge Fire Tech Solutions" class="w-full rounded-2xl drop-shadow-[0_30px_60px_rgba(0,0,0,0.5)] object-contain" />
+      <!-- Product preview (illustrative) -->
+      <div class="relative lp-slide-right" aria-hidden="true">
+        <div class="lp-preview lp-float">
+          <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FF5F57]"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-[#28C840]"></span>
+            </div>
+            <span class="text-[11px] font-medium text-slate-400">fems · Head Office</span>
+            <img src="assets/brand/logo-mark.png" alt="" class="w-5 h-5" width="20" height="20" />
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="rounded-xl bg-[#0A1628] p-3 text-white">
+                <p class="text-[10px] font-medium text-white/60">Units tracked</p>
+                <p class="mt-1 text-xl font-extrabold">48</p>
+              </div>
+              <div class="rounded-xl bg-emerald-50 p-3">
+                <p class="text-[10px] font-medium text-emerald-700/80">Compliant</p>
+                <p class="mt-1 text-xl font-extrabold text-emerald-700">92%</p>
+              </div>
+              <div class="rounded-xl bg-amber-50 p-3">
+                <p class="text-[10px] font-medium text-amber-700/80">Due in 30 days</p>
+                <p class="mt-1 text-xl font-extrabold text-amber-700">4</p>
+              </div>
+            </div>
+
+            <div class="mt-4 rounded-xl border border-slate-100 divide-y divide-slate-100">
+              <div class="flex items-center gap-3 px-3 py-2.5">
+                <span class="lp-unit-icon bg-[#FFF5F7] text-[#E31837]"><i data-lucide="fire-extinguisher" class="w-4 h-4"></i></span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-semibold text-[#0A1628]">Powder · 6 kg</p>
+                  <p class="text-[10px] text-slate-400">Kitchen, Ground floor</p>
+                </div>
+                <span class="lp-pill bg-emerald-50 text-emerald-700">Compliant</span>
+              </div>
+              <div class="flex items-center gap-3 px-3 py-2.5">
+                <span class="lp-unit-icon bg-[#EEF4FB] text-[#2E5FA4]"><i data-lucide="fire-extinguisher" class="w-4 h-4"></i></span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-semibold text-[#0A1628]">CO2 · 9 kg</p>
+                  <p class="text-[10px] text-slate-400">Server room</p>
+                </div>
+                <span class="lp-pill bg-amber-50 text-amber-700">Due in 10 days</span>
+              </div>
+              <div class="flex items-center gap-3 px-3 py-2.5">
+                <span class="lp-unit-icon bg-[#ECF8F4] text-[#2E8B6F]"><i data-lucide="fire-extinguisher" class="w-4 h-4"></i></span>
+                <div class="flex-1 min-w-0">
+                  <p class="text-xs font-semibold text-[#0A1628]">Water · 9 kg</p>
+                  <p class="text-[10px] text-slate-400">Warehouse, Bay 2</p>
+                </div>
+                <span class="lp-pill bg-orange-50 text-orange-700">Refill requested</span>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <div class="absolute -left-6 top-10 bg-white rounded-2xl shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5 w-48 lp-float-card-1">
-          <span class="w-8 h-8 rounded-xl bg-emerald-50 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i></span>
-          <div><p class="text-[10px] text-slate-400 font-medium">Inspections passed</p><p class="text-sm font-extrabold text-[#0A1628]">1,284</p></div>
+        <!-- Floating QR label -->
+        <div class="lp-qr-card lp-float-card-1">
+          <div class="lp-qr-code">
+            <span *ngFor="let c of [1,0,1,1,0,1,0,0,1,1,1,0,1,0,1,1,1,0,0,1,0,1,1,1,0]" [class.lp-qr-on]="c === 1"></span>
+          </div>
+          <div>
+            <p class="text-[10px] font-medium text-slate-400">Scan label</p>
+            <p class="text-xs font-bold text-[#0A1628]">FEMS-20261229-A3F9</p>
+            <p class="text-[10px] text-emerald-600 font-semibold">Inspected · valid</p>
+          </div>
         </div>
-        <div class="absolute -right-6 bottom-12 bg-white rounded-2xl shadow-2xl px-3.5 py-2.5 flex items-center gap-2.5 w-48 lp-float-card-2">
-          <span class="w-8 h-8 rounded-xl bg-[#FFE8EC] flex items-center justify-center"><i data-lucide="siren" class="w-4 h-4 text-[#E31837]"></i></span>
-          <div><p class="text-[10px] text-slate-400 font-medium">Due this week</p><p class="text-sm font-extrabold text-[#0A1628]">37 units</p></div>
+
+        <!-- Floating reminder -->
+        <div class="lp-reminder-card lp-float-card-2">
+          <span class="w-9 h-9 rounded-xl bg-[#FFE8EC] flex items-center justify-center"><i data-lucide="bell-ring" class="w-4 h-4 text-[#E31837]"></i></span>
+          <div>
+            <p class="text-xs font-bold text-[#0A1628]">Mandatory inspection</p>
+            <p class="text-[10px] text-slate-500">Deadline in 3 days</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ===== TRUST STRIP ===== -->
-  <div class="border-y border-slate-200/70 bg-slate-50">
-    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-5 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-xs font-semibold text-slate-500">
-      <span class="flex items-center gap-2"><i data-lucide="warehouse" class="w-3.5 h-3.5 text-[#E31837]"></i> Facilities teams</span>
-      <span class="flex items-center gap-2"><i data-lucide="hard-hat" class="w-3.5 h-3.5 text-[#E31837]"></i> Safety officers</span>
-      <span class="flex items-center gap-2"><i data-lucide="truck" class="w-3.5 h-3.5 text-[#E31837]"></i> Service providers</span>
-      <span class="flex items-center gap-2"><i data-lucide="building" class="w-3.5 h-3.5 text-[#E31837]"></i> Multi-site organisations</span>
+  <!-- ===== AUDIENCE STRIP ===== -->
+  <div class="border-b border-slate-200/70 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-6 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-sm font-semibold text-slate-500">
+      <span class="text-xs font-bold uppercase tracking-[0.16em] text-slate-400">Built for</span>
+      <span class="flex items-center gap-2"><i data-lucide="warehouse" class="w-4 h-4 text-[#E31837]"></i> Facilities teams</span>
+      <span class="flex items-center gap-2"><i data-lucide="hard-hat" class="w-4 h-4 text-[#E31837]"></i> Safety officers</span>
+      <span class="flex items-center gap-2"><i data-lucide="truck" class="w-4 h-4 text-[#E31837]"></i> Service providers</span>
+      <span class="flex items-center gap-2"><i data-lucide="building" class="w-4 h-4 text-[#E31837]"></i> Multi-site organisations</span>
     </div>
   </div>
 
   <!-- ===== FEATURES ===== -->
-  <section id="features" class="max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20">
+  <section id="features" class="lp-anchor max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-28">
     <div class="lp-section-head lp-fade">
       <span class="lp-section-label">What's inside</span>
-      <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A1628]">One system for the whole fire-safety lifecycle</h2>
-      <p class="mt-3 text-slate-500 text-sm">From the first serial number you register to the compliance report you export — it's all connected.</p>
+      <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628]">One system for the whole fire-safety lifecycle</h2>
+      <p class="mt-4 text-slate-500 text-base">From the first serial number you register to the report you hand an auditor, every step is connected.</p>
     </div>
 
-    <div class="mt-11 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
       <article *ngFor="let f of features"
-        class="lp-reveal group rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 hover:border-[#E31837]/40 hover:shadow-xl hover:shadow-slate-200/60 hover:-translate-y-1 transition-all duration-300 text-center sm:text-left lp-card-center-text">
-        <span class="w-10 h-10 rounded-xl bg-[#FFF5F7] group-hover:bg-[#E31837] flex items-center justify-center transition-colors duration-300 lp-feature-icon-wrap">
-          <i [attr.data-lucide]="f.icon" class="w-5 h-5 text-[#E31837] group-hover:text-white transition-colors duration-300"></i>
+        class="lp-reveal group relative rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 hover:border-[#E31837]/30 hover:shadow-xl hover:shadow-slate-200/70 hover:-translate-y-1 transition-all duration-300 text-center sm:text-left">
+        <span class="w-12 h-12 rounded-xl bg-[#FFF5F7] group-hover:bg-[#E31837] flex items-center justify-center transition-colors duration-300 lp-feature-icon-wrap">
+          <i [attr.data-lucide]="f.icon" class="w-6 h-6 text-[#E31837] group-hover:text-white transition-colors duration-300"></i>
         </span>
-        <h3 class="mt-4 text-base font-bold text-[#0A1628]">{{ f.title }}</h3>
-        <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">{{ f.text }}</p>
+        <h3 class="mt-5 text-lg font-bold text-[#0A1628]">{{ f.title }}</h3>
+        <p class="mt-2 text-sm text-slate-500 leading-relaxed">{{ f.text }}</p>
       </article>
+    </div>
+
+    <div class="mt-6 rounded-2xl border border-slate-200 bg-gradient-to-r from-[#0A1628] to-[#13284A] p-6 sm:p-7 flex flex-col sm:flex-row items-center gap-5 text-white lp-fade">
+      <span class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0"><i data-lucide="sparkles" class="w-6 h-6 text-[#FF7088]"></i></span>
+      <div class="flex-1 text-center sm:text-left">
+        <h3 class="text-lg font-bold">Built-in AI assistant</h3>
+        <p class="mt-1 text-sm text-white/65">Ask about your units, upcoming inspections or orders in plain language, and generate reports straight from the chat.</p>
+      </div>
+      <a [routerLink]="isAuthed ? '/assistant' : '/signin'" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-white text-[#0A1628] hover:bg-slate-100 transition-colors shrink-0">
+        Try it <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
     </div>
   </section>
 
-  <!-- ===== HOW IT WORKS ===== -->
-  <section id="how" class="bg-[#060E18] text-white relative overflow-hidden">
-    <div class="absolute -top-32 right-0 w-[32rem] h-[32rem] rounded-full bg-[#E31837]/12 blur-[130px] pointer-events-none lp-glow-orb"></div>
-    <div class="relative max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20">
-      <div class="lp-section-head lp-section-head--light lp-fade">
-        <span class="lp-section-label lp-section-label--dark">How it works</span>
-        <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight">Up and running in three steps</h2>
+  <!-- ===== COMPLIANCE SPOTLIGHT ===== -->
+  <section id="compliance" class="lp-anchor bg-slate-50 border-y border-slate-200/70">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-28 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+      <div class="lp-fade">
+        <span class="lp-section-label">Compliance</span>
+        <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628]">Know your compliance status before the auditor asks</h2>
+        <p class="mt-4 text-base text-slate-500 leading-relaxed">FEMS watches expiry dates, inspection results and service requests so nothing slips through, and shows you where every site stands.</p>
+        <ul class="mt-8 space-y-4">
+          <li *ngFor="let c of complianceChecks" class="flex items-start gap-3">
+            <span class="mt-0.5 w-6 h-6 rounded-full bg-[#E31837] flex items-center justify-center shrink-0">
+              <i data-lucide="check" class="w-3.5 h-3.5 text-white"></i>
+            </span>
+            <span class="text-[15px] text-slate-700">{{ c }}</span>
+          </li>
+        </ul>
       </div>
 
-      <div class="mt-11 grid md:grid-cols-3 gap-5">
-        <div *ngFor="let s of steps" class="lp-step-reveal rounded-2xl bg-white/[0.04] border border-white/10 p-6 text-center hover:bg-white/[0.07] hover:border-white/20 transition-all duration-300">
-          <span class="text-3xl font-extrabold text-[#FF4060]/80">{{ s.n }}</span>
-          <h3 class="mt-3 text-base font-bold">{{ s.title }}</h3>
-          <p class="mt-1.5 text-xs text-white/60 leading-relaxed">{{ s.text }}</p>
+      <div class="lp-fade lp-fade-delay-1" aria-hidden="true">
+        <div class="rounded-3xl bg-white border border-slate-200 shadow-2xl shadow-slate-300/40 p-6 sm:p-8">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Compliance status report</p>
+              <p class="mt-1 text-lg font-bold text-[#0A1628]">Demo Company Ltd · All sites</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-600">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> PDF
+            </span>
+          </div>
+
+          <div class="mt-6 flex h-3 rounded-full overflow-hidden bg-slate-100">
+            <span *ngFor="let s of complianceStates" [ngClass]="s.color" [style.width.%]="s.value"></span>
+          </div>
+
+          <div class="mt-6 grid grid-cols-2 gap-3">
+            <div *ngFor="let s of complianceStates" class="rounded-xl border border-slate-100 p-4">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" [ngClass]="s.dot"></span>
+                <span class="text-xs font-medium text-slate-500">{{ s.label }}</span>
+              </div>
+              <p class="mt-2 text-2xl font-extrabold" [ngClass]="s.text">{{ s.value }}%</p>
+            </div>
+          </div>
+          <p class="mt-5 text-[11px] text-slate-400">Example report. Categories match the report clients download from FEMS.</p>
         </div>
       </div>
     </div>
   </section>
 
+  <!-- ===== HOW IT WORKS ===== -->
+  <section id="how" class="lp-anchor bg-[#060E18] text-white relative overflow-hidden">
+    <div class="absolute -top-32 right-0 w-[32rem] h-[32rem] rounded-full bg-[#E31837]/12 blur-[130px] pointer-events-none lp-glow-orb"></div>
+    <div class="relative max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-28">
+      <div class="lp-section-head lp-section-head--light lp-fade">
+        <span class="lp-section-label lp-section-label--dark">How it works</span>
+        <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight">From sign-up to compliant in four steps</h2>
+      </div>
+
+      <ol class="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5 lp-steps">
+        <li *ngFor="let s of steps; let i = index" class="lp-step-reveal relative rounded-2xl bg-white/[0.04] border border-white/10 p-6 hover:bg-white/[0.07] hover:border-white/20 transition-all duration-300">
+          <div class="flex items-center justify-between">
+            <span class="w-11 h-11 rounded-xl bg-[#E31837]/15 border border-[#E31837]/30 flex items-center justify-center">
+              <i [attr.data-lucide]="s.icon" class="w-5 h-5 text-[#FF7088]"></i>
+            </span>
+            <span class="text-4xl font-extrabold text-white/[0.08]">0{{ i + 1 }}</span>
+          </div>
+          <h3 class="mt-5 text-lg font-bold">{{ s.title }}</h3>
+          <p class="mt-2 text-sm text-white/60 leading-relaxed">{{ s.text }}</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
   <!-- ===== ROLES ===== -->
-  <section id="roles" class="max-w-6xl mx-auto px-5 sm:px-8 py-16 lg:py-20">
+  <section id="roles" class="lp-anchor max-w-7xl mx-auto px-5 sm:px-8 py-20 lg:py-28">
     <div class="lp-section-head lp-fade">
-      <span class="lp-section-label">Built for every seat</span>
-      <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0A1628]">Role-based from the ground up</h2>
-      <p class="mt-3 text-slate-500 text-sm">Everyone shares one portal; each person sees exactly the modules they're granted.</p>
+      <span class="lp-section-label">Who it's for</span>
+      <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628]">One portal, the right view for everyone</h2>
+      <p class="mt-4 text-slate-500 text-base">Access is permission-based, so each person sees exactly the modules they've been granted.</p>
     </div>
 
-    <div class="mt-11 grid md:grid-cols-3 gap-4">
-      <article *ngFor="let r of roles" class="lp-reveal rounded-2xl border border-slate-200 bg-white p-6 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-300">
-        <span class="w-10 h-10 rounded-xl bg-[#0A1628] flex items-center justify-center mx-auto">
-          <i [attr.data-lucide]="r.icon" class="w-5 h-5 text-white"></i>
+    <div class="mt-14 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <article *ngFor="let r of roles" class="lp-reveal rounded-2xl border border-slate-200 bg-white p-6 hover:shadow-xl hover:shadow-slate-200/70 hover:-translate-y-1 transition-all duration-300">
+        <span class="w-12 h-12 rounded-xl bg-[#0A1628] flex items-center justify-center">
+          <i [attr.data-lucide]="r.icon" class="w-6 h-6 text-white"></i>
         </span>
-        <h3 class="mt-4 text-base font-bold text-[#0A1628]">{{ r.title }}</h3>
-        <p class="mt-1.5 text-xs text-slate-500 leading-relaxed">{{ r.text }}</p>
+        <h3 class="mt-5 text-lg font-bold text-[#0A1628]">{{ r.title }}</h3>
+        <p class="mt-2 text-sm text-slate-500 leading-relaxed">{{ r.text }}</p>
       </article>
     </div>
   </section>
 
+  <!-- ===== FAQ ===== -->
+  <section id="faq" class="lp-anchor bg-slate-50 border-y border-slate-200/70">
+    <div class="max-w-3xl mx-auto px-5 sm:px-8 py-20 lg:py-24">
+      <div class="lp-section-head lp-fade">
+        <span class="lp-section-label">FAQ</span>
+        <h2 class="mt-4 text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0A1628]">Questions, answered</h2>
+      </div>
+      <div class="mt-12 space-y-3">
+        <details *ngFor="let f of faqs; let first = first" class="lp-faq group rounded-2xl bg-white border border-slate-200 px-6" [attr.open]="first ? '' : null">
+          <summary class="flex items-center justify-between gap-4 py-5 cursor-pointer list-none text-base font-semibold text-[#0A1628]">
+            {{ f.q }}
+            <span class="lp-faq-icon w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center shrink-0 transition-transform duration-300">
+              <i data-lucide="plus" class="w-4 h-4 text-slate-600"></i>
+            </span>
+          </summary>
+          <p class="pb-5 -mt-1 text-sm text-slate-500 leading-relaxed">{{ f.a }}</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== CTA BAND ===== -->
-  <section class="px-5 sm:px-8 pb-16">
-    <div class="max-w-6xl mx-auto rounded-3xl bg-gradient-to-br from-[#E31837] to-[#8F1122] px-7 py-11 sm:py-14 text-center text-white relative overflow-hidden lp-fade">
+  <section class="max-w-7xl mx-auto px-5 sm:px-8 py-20">
+    <div class="rounded-3xl bg-gradient-to-br from-[#E31837] to-[#8F1122] px-7 py-14 sm:py-16 text-center text-white relative overflow-hidden lp-fade">
       <div class="absolute inset-0 opacity-30 lp-grid-bg"></div>
+      <div class="absolute -bottom-20 -right-16 w-72 h-72 rounded-full bg-white/10 blur-3xl"></div>
       <div class="relative">
-        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Get your extinguishers under control</h2>
-        <p class="mt-3 text-white/80 max-w-xl mx-auto text-sm">Register your company today and bring every unit, inspection and service record into one place.</p>
-        <div class="mt-6 flex flex-wrap justify-center gap-2.5">
+        <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Get your extinguishers under control</h2>
+        <p class="mt-4 text-white/80 max-w-xl mx-auto text-base">Register your company today and bring every unit, inspection and service record into one place.</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
           <a [routerLink]="isAuthed ? '/dashboard' : '/signup'"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-[#E31837] bg-white hover:bg-slate-100 transition-colors shadow-xl lp-btn-shine">
-            {{ isAuthed ? 'Go to dashboard' : 'Create your account' }}
-            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold text-[#E31837] bg-white hover:bg-slate-100 transition-colors shadow-xl lp-btn-shine">
+            {{ isAuthed ? 'Go to dashboard' : 'Register your company' }}
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </a>
           <a routerLink="/signin"
-            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-white/15 hover:bg-white/25 border border-white/25 transition-colors">
+            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl text-sm font-bold text-white bg-white/15 hover:bg-white/25 border border-white/25 transition-colors">
             Sign in
           </a>
         </div>
@@ -171,20 +350,38 @@
     </div>
   </section>
 
+  </main>
+
   <!-- ===== FOOTER ===== -->
   <footer class="border-t border-slate-200 bg-white">
-    <div class="max-w-6xl mx-auto px-5 sm:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5">
-        <img src="assets/brand/codebridge-logo.jpeg" alt="CodeBridge Fire Tech Solutions" class="app-brand-logo app-brand-logo--sm rounded-lg bg-white p-0.5 border border-slate-200" />
-        <span class="text-xs font-extrabold tracking-tight text-[#0A1628]">FEMS</span>
-        <span class="text-xs text-slate-400">— Fire Extinguisher Management System</span>
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-12 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+      <div>
+        <img src="assets/brand/codebridge-logo.png" alt="Codebridge Fire Tech Solutions" class="h-10 w-auto" width="184" height="40" loading="lazy" />
+        <p class="mt-4 text-sm text-slate-500 max-w-sm leading-relaxed">FEMS, the Fire Extinguisher Management System by Codebridge Fire Tech Solutions. Inventory, inspections, servicing and compliance in one place.</p>
       </div>
-      <div class="flex items-center gap-6 text-xs font-medium text-slate-500">
-        <a href="#features" class="hover:text-[#E31837] transition-colors">Features</a>
-        <a routerLink="/signin" class="hover:text-[#E31837] transition-colors">Sign in</a>
-        <a routerLink="/signup" class="hover:text-[#E31837] transition-colors">Register</a>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Product</p>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-600">
+          <li><a href="#features" class="hover:text-[#E31837] transition-colors">Features</a></li>
+          <li><a href="#compliance" class="hover:text-[#E31837] transition-colors">Compliance</a></li>
+          <li><a href="#how" class="hover:text-[#E31837] transition-colors">How it works</a></li>
+          <li><a href="#faq" class="hover:text-[#E31837] transition-colors">FAQ</a></li>
+        </ul>
       </div>
-      <p class="text-[10px] text-slate-400">© {{ year }} FEMS. All rights reserved.</p>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.14em] text-slate-400">Account</p>
+        <ul class="mt-4 space-y-2.5 text-sm text-slate-600">
+          <li><a routerLink="/signin" class="hover:text-[#E31837] transition-colors">Sign in</a></li>
+          <li><a routerLink="/signup" class="hover:text-[#E31837] transition-colors">Register your company</a></li>
+          <li><a routerLink="/forgot-password" class="hover:text-[#E31837] transition-colors">Forgot password</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-slate-100">
+      <div class="max-w-7xl mx-auto px-5 sm:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+        <p>© {{ year }} Codebridge Fire Tech Solutions. All rights reserved.</p>
+        <p class="flex items-center gap-1.5"><img src="assets/brand/logo-mark.png" alt="" class="w-4 h-4" width="16" height="16" loading="lazy" /> FEMS</p>
+      </div>
     </div>
   </footer>
 

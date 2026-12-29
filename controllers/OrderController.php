@@ -47,8 +47,12 @@ class OrderController extends Controller
         }
 
         $role = $_SESSION['role_name'] ?? '';
-        if ($role === 'Company User' && (int) $order['client_id'] !== (int) ($_SESSION['company_id'] ?? 0)) {
-            $this->jsonResponse(["message" => "Forbidden"], 403);
+        if ($role === 'Company User') {
+            if ((int) $order['client_id'] !== (int) ($_SESSION['company_id'] ?? 0)) {
+                $this->jsonResponse(["message" => "Forbidden"], 403);
+            }
+        } else {
+            AuthMiddleware::hasPermission('orders.view');
         }
 
         $available = $this->extModel->findAvailableInStock($order['type'], $order['capacity'], 9999);
@@ -147,25 +151,94 @@ class OrderController extends Controller
             $this->jsonResponse(['message' => 'Invalid grant quantity'], 400);
         }
 
-        $units = $this->extModel->findAvailableInStock($order['type'], $order['capacity'], $grantQty);
-        $available = count($units);
-
-        if ($available < $grantQty) {
-            $this->jsonResponse([
-                'message' => "Insufficient stock. Requested: {$grantQty}, Available: {$available}",
-                'stock_available' => $available,
-            ], 409);
+        $d = DateTime::createFromFormat('!Y-m-d', (string) $deliveryDate);
+        if (!$d || $d->format('Y-m-d') !== $deliveryDate) {
+            $this->jsonResponse(['message' => 'Expected delivery date must be YYYY-MM-DD'], 400);
         }
 
-        shuffle($units);
-        $selected = array_slice($units, 0, $grantQty);
-        require_once __DIR__ . '/../helpers/pdf_helper.php';
+        // Allocate stock atomically: lock the order and the chosen units so two
+        // admins granting at the same time can never hand out the same unit.
+        $db = Database::getConnection();
+        $remainderOrderId = null;
+        $remainderQty = (int) $order['quantity'] - $grantQty;
+        try {
+            $db->beginTransaction();
 
+            $lock = $db->prepare("SELECT status FROM orders WHERE id = ? FOR UPDATE");
+            $lock->execute([$id]);
+            if ($lock->fetchColumn() !== 'pending') {
+                $db->rollBack();
+                $this->jsonResponse(["message" => "Order is no longer pending"], 409);
+            }
+
+            $cap = preg_replace('/[^0-9]/', '', (string) $order['capacity']);
+            $stmt = $db->prepare(
+                "SELECT * FROM fire_extinguishers
+                 WHERE client_id IS NULL AND status = 'filled' AND type = :type
+                   AND REPLACE(REPLACE(LOWER(capacity), ' kg', ''), 'kg', '') = :capacity
+                 ORDER BY expiry_date IS NULL, expiry_date DESC, id
+                 LIMIT :limit
+                 FOR UPDATE"
+            );
+            $stmt->bindValue(':type', $order['type']);
+            $stmt->bindValue(':capacity', $cap);
+            $stmt->bindValue(':limit', $grantQty, PDO::PARAM_INT);
+            $stmt->execute();
+            $selected = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if (count($selected) < $grantQty) {
+                $db->rollBack();
+                $this->jsonResponse([
+                    'message' => "Insufficient stock. Requested: {$grantQty}, Available: " . count($selected),
+                    'stock_available' => count($selected),
+                ], 409);
+            }
+
+            $alloc = $db->prepare(
+                "UPDATE fire_extinguishers SET client_id = :client_id, order_id = :order_id
+                 WHERE id = :id AND client_id IS NULL"
+            );
+            foreach ($selected as $unit) {
+                $alloc->execute([':client_id' => $order['client_id'], ':order_id' => $id, ':id' => $unit['id']]);
+                if ($alloc->rowCount() !== 1) {
+                    throw new RuntimeException("Unit {$unit['id']} was allocated concurrently");
+                }
+                $this->extModel->logMovement($unit['id'], 'allocated', $_SESSION['user_id'], "Order #$id");
+            }
+
+            $this->orderModel->updateStatus($id, 'granted', [
+                'granted_quantity' => $grantQty,
+                'expected_delivery_date' => $deliveryDate,
+            ]);
+
+            if ($remainderQty > 0) {
+                $remainderOrderId = $this->orderModel->create([
+                    'client_id' => $order['client_id'],
+                    'type' => $order['type'],
+                    'capacity' => $order['capacity'],
+                    'quantity' => $remainderQty,
+                    'unit_price' => $order['unit_price'],
+                    'total_price' => $order['unit_price'] * $remainderQty,
+                    'delivery_address' => $order['delivery_address'],
+                    'payment_method' => $order['payment_method'],
+                    'notes' => 'Remainder from order #' . $id,
+                    'parent_order_id' => $id,
+                ]);
+            }
+
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            error_log('[FEMS] grant order ' . $id . ': ' . $e->getMessage());
+            $this->jsonResponse(['message' => 'Could not grant the order — no stock was changed. Please try again.'], 500);
+        }
+
+        // Labels are generated after commit; failures here never affect the allocation.
+        require_once __DIR__ . '/../helpers/pdf_helper.php';
         $pdfFiles = [];
         foreach ($selected as $unit) {
-            $this->extModel->allocateToOrder($unit['id'], $order['client_id'], $id);
-            $this->extModel->logMovement($unit['id'], 'allocated', $_SESSION['user_id'], "Order #$id");
-
             $labelData = [
                 'serial_number' => $unit['serial_number'],
                 'type' => $unit['type'],
@@ -174,34 +247,15 @@ class OrderController extends Controller
                 'filling_date' => $unit['filling_date'] ?? date('Y-m-d'),
                 'expiry_date' => $unit['expiry_date'] ?? 'N/A',
             ];
-            $pdfPath = PDFHelper::generateLabel($unit['id'], $labelData);
-            $ext = $this->extModel->findById($unit['id']);
-            $ext['label_pdf_path'] = $pdfPath;
-            $this->extModel->update($unit['id'], $ext);
-            $pdfFiles[] = __DIR__ . '/..' . $pdfPath;
-        }
-
-        $this->orderModel->updateStatus($id, 'granted', [
-            'granted_quantity' => $grantQty,
-            'expected_delivery_date' => $deliveryDate,
-        ]);
-
-        $remainderOrderId = null;
-        $remainderQty = (int) $order['quantity'] - $grantQty;
-
-        if ($remainderQty > 0) {
-            $remainderOrderId = $this->orderModel->create([
-                'client_id' => $order['client_id'],
-                'type' => $order['type'],
-                'capacity' => $order['capacity'],
-                'quantity' => $remainderQty,
-                'unit_price' => $order['unit_price'],
-                'total_price' => $order['unit_price'] * $remainderQty,
-                'delivery_address' => $order['delivery_address'],
-                'payment_method' => $order['payment_method'],
-                'notes' => 'Remainder from order #' . $id,
-                'parent_order_id' => $id,
-            ]);
+            try {
+                $pdfPath = PDFHelper::generateLabel($unit['id'], $labelData);
+                $ext = $this->extModel->findById($unit['id']);
+                $ext['label_pdf_path'] = $pdfPath;
+                $this->extModel->update($unit['id'], $ext);
+                $pdfFiles[] = __DIR__ . '/..' . $pdfPath;
+            } catch (Throwable $e) {
+                error_log('[FEMS] label for unit ' . $unit['id'] . ': ' . $e->getMessage());
+            }
         }
 
         MailHelper::sendOrderStatusUpdate(
@@ -319,7 +373,7 @@ class OrderController extends Controller
         if (!is_dir($zipDir)) {
             mkdir($zipDir, 0777, true);
         }
-        $zipFilename = "order_{$orderId}_labels.zip";
+        $zipFilename = "order_{$orderId}_labels_" . bin2hex(random_bytes(6)) . ".zip";
         $zipPath = $zipDir . $zipFilename;
         $zip = new ZipArchive();
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true) {

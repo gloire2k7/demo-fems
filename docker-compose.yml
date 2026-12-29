@@ -1,0 +1,78 @@
+# Local development stack:  docker compose up --build
+#   Frontend  http://localhost:4200
+#   API       http://localhost:8000/api/health
+#   Adminer   http://localhost:8080   (server: db, user: fems, password: fems)
+services:
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_DATABASE: fems_db
+      MARIADB_USER: fems
+      MARIADB_PASSWORD: fems
+      MARIADB_ROOT_PASSWORD: root
+      TZ: Africa/Kigali
+    ports:
+      - "3307:3306"            # host port 3307 to avoid clashing with a local MySQL
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_URL: http://localhost:4200
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: fems_db
+      DB_USER: fems
+      DB_PASS: fems
+      SEED_DEMO: "${SEED_DEMO:-true}"
+      TZ: Africa/Kigali
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www/html
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && npx ng serve --host 0.0.0.0 --port 4200 --proxy-config proxy.docker.conf.json"
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./front:/app
+      - web_node_modules:/app/node_modules
+    depends_on:
+      - api
+
+  adminer:
+    image: adminer:4
+    ports:
+      - "8080:8080"
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    depends_on:
+      - db
+
+volumes:
+  db_data:
+  web_node_modules:

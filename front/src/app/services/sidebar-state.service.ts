@@ -4,13 +4,13 @@ import { Injectable, signal } from '@angular/core';
 export class SidebarStateService {
   private readonly storageKey = 'fems-sidebar-collapsed';
 
-  readonly collapsed = signal(localStorage.getItem(this.storageKey) === '1');
+  readonly collapsed = signal(readStorage(this.storageKey) === '1');
   readonly mobileOpen = signal(false);
 
   toggle() {
     this.collapsed.update(v => {
       const next = !v;
-      localStorage.setItem(this.storageKey, next ? '1' : '0');
+      writeStorage(this.storageKey, next ? '1' : '0');
       return next;
     });
   }
@@ -25,5 +25,22 @@ export class SidebarStateService {
 
   toggleMobile() {
     this.mobileOpen.update(v => !v);
+  }
+}
+
+/** localStorage can be missing or throw (private browsing, blocked storage, tests). */
+function readStorage(key: string): string | null {
+  try {
+    return globalThis.localStorage?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string): void {
+  try {
+    globalThis.localStorage?.setItem(key, value);
+  } catch {
+    /* ignore: preference just won't persist */
   }
 }

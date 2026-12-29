@@ -70,7 +70,7 @@ class ReportPDFHelper
 
         PdfBrandingHelper::drawReportFooter($pdf);
 
-        $filename = preg_replace('/[^a-z0-9_\-]+/i', '_', strtolower($title)) . '_' . date('YmdHis') . '.pdf';
+        $filename = preg_replace('/[^a-z0-9_\-]+/i', '_', strtolower($title)) . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(6)) . '.pdf';
         $path = __DIR__ . '/../uploads/reports/' . $filename;
 
         if (!file_exists(dirname($path))) {

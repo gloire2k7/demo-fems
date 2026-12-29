@@ -6,6 +6,18 @@ $router->get('/api/test', function () {
     echo json_encode(["message" => "FEMS API is running successfully."]);
 });
 
+// Health check (for Docker / uptime monitors): verifies the DB connection.
+$router->get('/api/health', function () {
+    $dbOk = false;
+    try {
+        $dbOk = (bool) Database::getConnection()->query('SELECT 1')->fetchColumn();
+    } catch (Throwable $e) {
+        error_log('[FEMS] health: ' . $e->getMessage());
+    }
+    http_response_code($dbOk ? 200 : 503);
+    echo json_encode(['status' => $dbOk ? 'ok' : 'degraded', 'database' => $dbOk ? 'up' : 'down', 'time' => date('c')]);
+});
+
 // Auth
 $router->post('/api/login', ['AuthController', 'login']);
 $router->post('/api/logout', ['AuthController', 'logout']);
@@ -96,8 +108,9 @@ $router->get('/api/shop/products', function () {
         header('Content-Type: application/json');
         echo json_encode($products);
     } catch (Exception $e) {
+        error_log('[FEMS] shop/products: ' . $e->getMessage());
         http_response_code(500);
-        echo json_encode(["message" => "Error", "error" => $e->getMessage()]);
+        echo json_encode(["message" => "Could not load products"] + (app_debug() ? ["error" => $e->getMessage()] : []));
     }
     exit;
 });

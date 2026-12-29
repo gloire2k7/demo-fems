@@ -13,10 +13,19 @@ class AuthController extends Controller
             $this->jsonResponse(["message" => "Email and password are required"], 400);
         }
 
+        require_once __DIR__ . '/../helpers/rate_limiter.php';
+        $loginEmail = strtolower(trim((string) $data['email']));
+        $ip = RateLimiter::ip();
+        if (RateLimiter::tooManyAttempts('login', $loginEmail . '|' . $ip)
+            || RateLimiter::tooManyAttempts('login_ip', $ip, RateLimiter::maxAttempts() * 10)) {
+            RateLimiter::reject();
+        }
+
         $userModel = new User();
-        $user = $userModel->findByEmail($data['email']);
+        $user = $userModel->findByEmail($loginEmail);
 
         if ($user && password_verify($data['password'], $user['password'])) {
+            RateLimiter::clear('login', $loginEmail . '|' . $ip);
             if ($user['status'] === 'inactive') {
                 $this->jsonResponse(["message" => "Your account has been deactivated. Contact support."], 403);
             }
@@ -40,6 +49,7 @@ class AuthController extends Controller
             $_SESSION['role_name'] = $user['role_name'] ?? '';
             $_SESSION['company_id'] = $user['company_id'];
             $_SESSION['permissions'] = $permissions;
+            $_SESSION['validated_at'] = time();
 
             $clientData = null;
             if (!empty($user['company_id'])) {
@@ -76,6 +86,8 @@ class AuthController extends Controller
             ]);
         }
 
+        RateLimiter::hit('login', $loginEmail . '|' . $ip);
+        RateLimiter::hit('login_ip', $ip);
         $this->jsonResponse(["message" => "Invalid credentials"], 401);
     }
 
@@ -102,6 +114,14 @@ class AuthController extends Controller
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $this->jsonResponse(["message" => "Invalid email format"], 400);
         }
+
+        require_once __DIR__ . '/../helpers/rate_limiter.php';
+        if (RateLimiter::tooManyAttempts('otp_send', $email)
+            || RateLimiter::tooManyAttempts('register_ip', RateLimiter::ip(), RateLimiter::maxAttempts() * 4)) {
+            RateLimiter::reject();
+        }
+        RateLimiter::hit('otp_send', $email);
+        RateLimiter::hit('register_ip', RateLimiter::ip());
 
         $userModel = new User();
         $existing = $userModel->findByEmail($email);
@@ -200,15 +220,20 @@ class AuthController extends Controller
             $this->jsonResponse(["message" => "Email and verification code are required"], 400);
         }
 
+        require_once __DIR__ . '/../helpers/rate_limiter.php';
         $email = trim($data['email']);
         $otp = preg_replace('/\D/', '', trim($data['otp'] ?? ''));
         if (strlen($otp) !== 6) {
             $this->jsonResponse(["message" => "Enter the 6-digit verification code"], 400);
         }
+        if (RateLimiter::tooManyAttempts('verify_otp', $email)) {
+            RateLimiter::reject();
+        }
 
         $userModel = new User();
         $user = $userModel->findByEmail($email);
         if (!$user || $user['role_name'] !== 'Company User') {
+            RateLimiter::hit('verify_otp', $email);
             $this->jsonResponse(["message" => "Invalid or expired verification code. Request a new one."], 400);
         }
         if ((int) $user['email_verified'] === 1) {
@@ -218,9 +243,11 @@ class AuthController extends Controller
         $tokenModel = new EmailVerificationToken();
         $record = $tokenModel->findValidForUser((int) $user['id'], $otp);
         if (!$record) {
+            RateLimiter::hit('verify_otp', $email);
             $this->jsonResponse(["message" => "Invalid or expired verification code. Request a new one."], 400);
         }
 
+        RateLimiter::clear('verify_otp', $email);
         $userModel->markEmailVerified((int) $user['id']);
         $tokenModel->markUsed((int) $record['id']);
         $tokenModel->invalidateForUser((int) $user['id']);
@@ -252,7 +279,13 @@ class AuthController extends Controller
             $this->jsonResponse(["message" => "Email is required"], 400);
         }
 
+        require_once __DIR__ . '/../helpers/rate_limiter.php';
         $email = trim($data['email']);
+        if (RateLimiter::tooManyAttempts('otp_send', $email)) {
+            RateLimiter::reject();
+        }
+        RateLimiter::hit('otp_send', $email);
+
         $userModel = new User();
         $user = $userModel->findByEmail($email);
 
@@ -294,6 +327,11 @@ class AuthController extends Controller
     public function logout()
     {
         AuthMiddleware::check();
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', time() - 42000, $p['path'], $p['domain'], $p['secure'], $p['httponly']);
+        }
         session_destroy();
         $this->jsonResponse(["message" => "Logout successful"]);
     }
@@ -315,6 +353,12 @@ class AuthController extends Controller
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $this->jsonResponse(["message" => "Invalid email format"], 400);
         }
+
+        require_once __DIR__ . '/../helpers/rate_limiter.php';
+        if (RateLimiter::tooManyAttempts('reset_send', $email)) {
+            RateLimiter::reject();
+        }
+        RateLimiter::hit('reset_send', $email);
 
         $userModel = new User();
         $user = $userModel->findByEmail($email);
@@ -359,9 +403,15 @@ class AuthController extends Controller
             $this->jsonResponse(["message" => "Passwords do not match"], 400);
         }
 
+        require_once __DIR__ . '/../helpers/rate_limiter.php';
+        if (RateLimiter::tooManyAttempts('reset_otp', $email)) {
+            RateLimiter::reject();
+        }
+
         $tokenModel = new PasswordResetToken();
         $record = $tokenModel->findValidByEmailAndOtp($email, $otp);
         if (!$record) {
+            RateLimiter::hit('reset_otp', $email);
             $this->jsonResponse(["message" => "Invalid or expired verification code. Request a new one."], 400);
         }
 
@@ -372,6 +422,7 @@ class AuthController extends Controller
 
         $tokenModel->markUsed((int) $record['id']);
         $tokenModel->invalidateForUser((int) $record['user_id']);
+        RateLimiter::clear('reset_otp', $email);
 
         $this->jsonResponse(['message' => 'Your password has been reset. You can now sign in.']);
     }

@@ -130,7 +130,33 @@ class ExtinguisherController extends Controller
         if (!$ext) {
             $this->jsonResponse(["message" => "Not found"], 404);
         }
-        if ($this->extModel->update($id, array_merge($ext, $data))) {
+        // Only inventory attributes are editable here; ownership (client/order/location)
+        // changes go through order grants and location assignment.
+        $editable = ['type', 'capacity', 'price', 'status', 'manufacturing_date', 'filling_date', 'expiry_date'];
+        $changes = array_intersect_key($data, array_flip($editable));
+        $priceModel = new ProductPrice();
+        if (isset($changes['type']) && !$priceModel->validateType($changes['type'])) {
+            $this->jsonResponse(['message' => 'Invalid type. Use Water, CO2, Powder, or Foam.'], 400);
+        }
+        if (isset($changes['capacity'])) {
+            if (!$priceModel->validateCapacity($changes['capacity'])) {
+                $this->jsonResponse(['message' => 'Capacity must be 6, 9, or 12 kg'], 400);
+            }
+            $changes['capacity'] = $priceModel->normalizeCapacity($changes['capacity']);
+        }
+        $statuses = ['filled', 'unfilled', 'under_maintenance', 'condemned', 'expired', 'requires_refill', 'requires_maintenance'];
+        if (isset($changes['status']) && !in_array($changes['status'], $statuses, true)) {
+            $this->jsonResponse(['message' => 'Invalid status'], 400);
+        }
+        if (isset($changes['price']) && (!is_numeric($changes['price']) || $changes['price'] < 0)) {
+            $this->jsonResponse(['message' => 'Price must be a non-negative number'], 400);
+        }
+        foreach (['manufacturing_date', 'filling_date', 'expiry_date'] as $f) {
+            if (array_key_exists($f, $changes) && ($changes[$f] === '' || $changes[$f] === null)) {
+                $changes[$f] = null;
+            }
+        }
+        if ($this->extModel->update($id, array_merge($ext, $changes))) {
             AuditHelper::log('update', 'extinguisher', (int) $id, $ext['serial_number'] ?? "Unit #{$id}", 'Inventory updated');
             $this->jsonResponse(['message' => 'Updated']);
         }

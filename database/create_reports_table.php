@@ -1,5 +1,6 @@
 <?php
-require_once 'config/database.php';
+require_once __DIR__ . '/../config/bootstrap.php';
+if (PHP_SAPI !== 'cli') { http_response_code(403); exit('Migrations can only be run from the command line.'); }
 
 try {
     $db = Database::getConnection();

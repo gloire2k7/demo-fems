@@ -2,15 +2,14 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../auth.service';
 
-/** Require an authenticated session, otherwise bounce to sign-in. */
-export const authGuard: CanActivateFn = () => {
+/** Require an authenticated session, otherwise bounce to sign-in (remembering where to come back to). */
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (auth.getUser()) {
     return true;
   }
-  router.navigate(['/signin']);
-  return false;
+  return router.createUrlTree(['/signin'], { queryParams: { returnUrl: state.url } });
 };
 
 /**
@@ -19,13 +18,12 @@ export const authGuard: CanActivateFn = () => {
  * passes (handled inside AuthService.hasPermission). Unauthorized users are sent
  * back to the dashboard rather than seeing a blank/forbidden page.
  */
-export const permissionGuard: CanActivateFn = (route) => {
+export const permissionGuard: CanActivateFn = (route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (!auth.getUser()) {
-    router.navigate(['/signin']);
-    return false;
+    return router.createUrlTree(['/signin'], { queryParams: { returnUrl: state.url } });
   }
 
   const anyOf: string[] = (route.data?.['anyOf'] as string[]) ?? [];
@@ -35,4 +33,21 @@ export const permissionGuard: CanActivateFn = (route) => {
 
   router.navigate(['/dashboard']);
   return false;
+};
+
+/**
+ * Target of the QR code printed on every unit label: /unit/:id.
+ * Sends staff to the inventory view and clients to their own unit view.
+ */
+export const unitRedirectGuard: CanActivateFn = (route) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const id = route.paramMap.get('id') ?? '';
+  if (auth.hasPermission('inventory.view')) {
+    return router.createUrlTree(['/admin-view-extinguisher', id]);
+  }
+  if (auth.hasPermission('extinguishers.view')) {
+    return router.createUrlTree(['/view-extinguisher', id]);
+  }
+  return router.createUrlTree(['/dashboard']);
 };

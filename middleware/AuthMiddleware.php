@@ -9,6 +9,24 @@ class AuthMiddleware
             echo json_encode(["message" => "Unauthorized access. Please login."]);
             exit;
         }
+
+        // Periodically re-validate the account so deactivation, deletion and
+        // permission changes take effect without waiting for the session to expire.
+        $now = time();
+        if (($now - ($_SESSION['validated_at'] ?? 0)) >= 60) {
+            $stmt = Database::getConnection()->prepare('SELECT status FROM users WHERE id = ?');
+            $stmt->execute([$_SESSION['user_id']]);
+            $status = $stmt->fetchColumn();
+            if ($status !== 'active') {
+                $_SESSION = [];
+                session_destroy();
+                http_response_code(401);
+                echo json_encode(["message" => "Your session has ended. Please sign in again."]);
+                exit;
+            }
+            self::refreshPermissions($_SESSION['user_id']);
+            $_SESSION['validated_at'] = $now;
+        }
     }
 
     public static function hasRole($roleNames)

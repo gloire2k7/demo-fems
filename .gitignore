@@ -9,8 +9,22 @@ test_login.php
 test_db.php
 check_db.php
 seed_test.php
-brand/
+/brand/
 deploy/
+
+# Local debug output / dumps (never commit: may contain user data or session cookies)
+*_cookies.txt
+*_dump.txt
+*diagnostics*.txt
+diag_output.txt
+internal_api_results.txt
+/debug_*.php
+/tmp_*.php
+/list_tables.php
+front/*.log
+front/build_*.txt
+front/out.txt
+front/old*.html
 
 
 ############################
@@ -18,6 +32,8 @@ deploy/
 ############################
 .env
 .env.*
+!.env.example
+# Legacy hand-written config (still honoured by config/bootstrap.php)
 config/database.php
 config/app.php
 config/*.local.php
@@ -30,11 +46,16 @@ config/*.local.php
 error_log
 
 ############################
-# Uploads (User files)
+# Uploads (User files) — generated at runtime; branding assets are committed
 ############################
+/uploads/*
+!/uploads/branding/
 *.pdf
 *.csv
 *.png
+# ...but the frontend's own images (logos, favicons) must always be committed
+!front/src/assets/**/*.png
+!front/public/*.png
 
 ############################
 # Cache / Temp
