@@ -9,7 +9,7 @@ test_login.php
 test_db.php
 check_db.php
 seed_test.php
-brand/
+/brand/
 deploy/
 
 # Local debug output / dumps (never commit: may contain user data or session cookies)
@@ -53,6 +53,9 @@ error_log
 *.pdf
 *.csv
 *.png
+# ...but the frontend's own images (logos, favicons) must always be committed
+!front/src/assets/**/*.png
+!front/public/*.png
 
 ############################
 # Cache / Temp

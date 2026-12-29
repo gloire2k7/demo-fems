@@ -107,13 +107,13 @@ body {
 [class~="ring-[#0b1437]"] { --tw-ring-color: var(--brand-ring) !important; }
 
 [class~="from-[#0B1437]"],
-[class~="from-[#0b1437]"] { --tw-gradient-from: #0A1628 var(--tw-gradient-from-position) !important; }
-[class~="to-[#020617]"] { --tw-gradient-to: #060E18 var(--tw-gradient-to-position) !important; }
+[class~="from-[#0b1437]"] { --tw-gradient-from: #0A1628 !important; }
+[class~="to-[#020617]"] { --tw-gradient-to: #060E18 !important; }
 
 [class~="from-[#E4002B]"],
-[class~="from-[#E31837]"] { --tw-gradient-from: var(--brand) var(--tw-gradient-from-position) !important; }
+[class~="from-[#E31837]"] { --tw-gradient-from: var(--brand) !important; }
 [class~="to-[#8A0C22]"],
-[class~="to-[#8F1122]"] { --tw-gradient-to: var(--brand-deep) var(--tw-gradient-to-position) !important; }
+[class~="to-[#8F1122]"] { --tw-gradient-to: var(--brand-deep) !important; }
 
 [class~="text-[#1B2130]"],
 [class~="text-[#1b2130]"] { color: var(--ink) !important; }
