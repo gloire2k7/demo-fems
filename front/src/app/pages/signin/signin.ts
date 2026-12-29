@@ -44,8 +44,13 @@ export class SigninComponent implements OnInit, AfterViewInit {
         this.authService.setUser(response.user);
 
         // Unified portal: everyone lands on the same permission-driven dashboard.
+        // Return to the page that required sign-in (e.g. a scanned unit QR code).
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        const safeReturn = returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : null;
         if (response.user.must_change_password) {
           this.router.navigate(['/settings']);
+        } else if (safeReturn) {
+          this.router.navigateByUrl(safeReturn);
         } else {
           this.router.navigate(['/dashboard']);
         }

@@ -51,7 +51,7 @@ import { AiAssistantPageComponent } from './pages/ai-assistant-page/ai-assistant
 import { UnifiedShellComponent } from '../layout/shell/unified-shell.component';
 import { UnifiedDashboardComponent } from './pages/unified-dashboard/unified-dashboard.component';
 import { AccessControlComponent } from './pages/access-control/access-control.component';
-import { authGuard, permissionGuard } from './core/access.guards';
+import { authGuard, permissionGuard, unitRedirectGuard } from './core/access.guards';
 
 export const routes: Routes = [
   // Public / auth pages (no shell)
@@ -116,6 +116,8 @@ export const routes: Routes = [
 
       // Client account pages
       { path: 'extinguishers', component: ExtinguishersComponent, canActivate: [permissionGuard], data: { anyOf: ['extinguishers.view'] } },
+      // QR code target on printed labels; redirects by permission.
+      { path: 'unit/:id', canActivate: [unitRedirectGuard], children: [] },
       { path: 'view-extinguisher/:id', component: ViewExtinguisherComponent, canActivate: [permissionGuard], data: { anyOf: ['extinguishers.view'] } },
       { path: 'locations', component: LocationsDashboardComponent, canActivate: [permissionGuard], data: { anyOf: ['locations.view'] } },
       { path: 'locations/:id', component: LocationDetailsComponent, canActivate: [permissionGuard], data: { anyOf: ['locations.view'] } },
