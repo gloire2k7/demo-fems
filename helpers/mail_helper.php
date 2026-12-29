@@ -2,76 +2,104 @@
 
 class MailHelper
 {
-    private static $smtpHost = 'smtp.gmail.com';
-    private static $smtpPort = 587;
-    private static $smtpUser = 'sengagloire2007@gmail.com';
-    private static $smtpPass = 'eclbffwbstbcijov';
-    private static $fromName = 'FEMS · Codebridge Fire Tech Solutions';
-
     /**
-     * Send an HTML email via Gmail SMTP (STARTTLS).
+     * Send an HTML email.
+     *
+     * MAIL_DRIVER=smtp  -> deliver through SMTP_HOST/SMTP_PORT with STARTTLS + AUTH LOGIN
+     * MAIL_DRIVER=log   -> do not send; append the full message to logs/mail.log
+     *                     (default when SMTP credentials are not configured)
      */
     public static function sendEmail(string $to, string $subject, string $body): bool
     {
         $logDir = __DIR__ . '/../logs';
         if (!is_dir($logDir)) {
-            mkdir($logDir, 0777, true);
+            @mkdir($logDir, 0775, true);
+        }
+        $logFile = $logDir . '/mail.log';
+
+        $user = (string) env('SMTP_USER', '');
+        $pass = (string) env('SMTP_PASS', '');
+        $driver = strtolower((string) env('MAIL_DRIVER', ($user && $pass) ? 'smtp' : 'log'));
+
+        // Basic header-injection guard.
+        $to = str_replace(["\r", "\n"], '', $to);
+        $subject = str_replace(["\r", "\n"], ' ', $subject);
+
+        if ($driver !== 'smtp') {
+            $text = preg_replace('/<\/td>/i', ': ', $body);
+            $text = trim(html_entity_decode(strip_tags(preg_replace('/<(br|\/p|\/div|\/tr|\/li|\/h\d)[^>]*>/i', "\n", $text))));
+            $text = implode("\n", array_filter(array_map(fn ($l) => rtrim(trim($l), ': '), explode("\n", $text)), 'strlen'));
+            @file_put_contents(
+                $logFile,
+                str_repeat('=', 70) . "\n" . date('Y-m-d H:i:s') . " | To: $to | Subject: $subject | (MAIL_DRIVER=log, not sent)\n"
+                . str_repeat('-', 70) . "\n" . $text . "\n\n",
+                FILE_APPEND
+            );
+            return true;
         }
 
+        $host = (string) env('SMTP_HOST', 'smtp.gmail.com');
+        $port = (int) env('SMTP_PORT', 587);
+        $fromAddress = (string) env('MAIL_FROM_ADDRESS', $user) ?: $user;
+        $fromName = (string) env('MAIL_FROM_NAME', 'FEMS · Codebridge Fire Tech Solutions');
+
         try {
-            $conn = fsockopen('tcp://' . self::$smtpHost, self::$smtpPort, $errno, $errstr, 30);
+            $conn = @fsockopen('tcp://' . $host, $port, $errno, $errstr, 15);
             if (!$conn) {
                 throw new Exception("SMTP connect failed ($errno): $errstr");
             }
-
             stream_set_timeout($conn, 15);
 
-            self::read($conn); // greeting
-
-            self::cmd($conn, 'EHLO localhost');
-            self::cmd($conn, 'STARTTLS');
-
-            // Upgrade to TLS
+            self::expect(self::read($conn), [220]);
+            self::expect(self::cmd($conn, 'EHLO ' . self::heloName()), [250]);
+            self::expect(self::cmd($conn, 'STARTTLS'), [220]);
             if (!stream_socket_enable_crypto($conn, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
                 throw new Exception('TLS negotiation failed');
             }
+            self::expect(self::cmd($conn, 'EHLO ' . self::heloName()), [250]);
+            self::expect(self::cmd($conn, 'AUTH LOGIN'), [334]);
+            self::expect(self::cmd($conn, base64_encode($user)), [334]);
+            self::expect(self::cmd($conn, base64_encode($pass)), [235]);
+            self::expect(self::cmd($conn, 'MAIL FROM:<' . $fromAddress . '>'), [250]);
+            self::expect(self::cmd($conn, 'RCPT TO:<' . $to . '>'), [250, 251]);
+            self::expect(self::cmd($conn, 'DATA'), [354]);
 
-            self::cmd($conn, 'EHLO localhost');
-            self::cmd($conn, 'AUTH LOGIN');
-            self::cmd($conn, base64_encode(self::$smtpUser));
-            self::cmd($conn, base64_encode(self::$smtpPass));
-            self::cmd($conn, 'MAIL FROM:<' . self::$smtpUser . '>');
-            self::cmd($conn, 'RCPT TO:<' . $to . '>');
-            self::cmd($conn, 'DATA');
+            $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+            $encodedName = '=?UTF-8?B?' . base64_encode($fromName) . '?=';
+            // Dot-stuffing: a line starting with "." must be doubled.
+            $safeBody = preg_replace('/^\./m', '..', str_replace(["\r\n", "\r"], "\n", $body));
+            $safeBody = str_replace("\n", "\r\n", $safeBody);
 
-            $message  = 'From: ' . self::$fromName . ' <' . self::$smtpUser . ">\r\n";
+            $message  = 'From: ' . $encodedName . ' <' . $fromAddress . ">\r\n";
             $message .= 'To: ' . $to . "\r\n";
-            $message .= 'Subject: ' . $subject . "\r\n";
+            $message .= 'Subject: ' . $encodedSubject . "\r\n";
+            $message .= 'Date: ' . date('r') . "\r\n";
             $message .= "MIME-Version: 1.0\r\n";
             $message .= "Content-Type: text/html; charset=UTF-8\r\n";
             $message .= "\r\n";
-            $message .= $body . "\r\n.\r\n";
+            $message .= $safeBody . "\r\n.\r\n";
 
             fwrite($conn, $message);
-            self::read($conn);
+            self::expect(self::read($conn), [250]);
             self::cmd($conn, 'QUIT');
             fclose($conn);
 
-            file_put_contents(
-                $logDir . '/mail.log',
-                date('Y-m-d H:i:s') . " | To: $to | Subject: $subject | Sent: yes\n",
-                FILE_APPEND
-            );
-
+            @file_put_contents($logFile, date('Y-m-d H:i:s') . " | To: $to | Subject: $subject | Sent: yes\n", FILE_APPEND);
             return true;
         } catch (Exception $e) {
-            file_put_contents(
-                $logDir . '/mail.log',
-                date('Y-m-d H:i:s') . " | To: $to | Subject: $subject | ERROR: " . $e->getMessage() . "\n",
-                FILE_APPEND
-            );
+            if (isset($conn) && is_resource($conn)) {
+                @fclose($conn);
+            }
+            @file_put_contents($logFile, date('Y-m-d H:i:s') . " | To: $to | Subject: $subject | ERROR: " . $e->getMessage() . "\n", FILE_APPEND);
+            error_log('[FEMS] Mail to ' . $to . ' failed: ' . $e->getMessage());
             return false;
         }
+    }
+
+    private static function heloName(): string
+    {
+        $host = parse_url((string) env('APP_URL', ''), PHP_URL_HOST);
+        return $host ?: 'localhost';
     }
 
     private static function read($conn): string
@@ -92,8 +120,23 @@ class MailHelper
         return self::read($conn);
     }
 
+    /** Throw unless the SMTP reply starts with one of the expected codes. */
+    private static function expect(string $response, array $codes): void
+    {
+        $code = (int) substr($response, 0, 3);
+        if (!in_array($code, $codes, true)) {
+            // Never echo credentials: replies to AUTH contain only server text.
+            throw new Exception('Unexpected SMTP reply: ' . trim($response ?: '(no response)'));
+        }
+    }
+
+    /** Public URL of the frontend, used for links in emails. */
+    private static function appUrl(): string
+    {
+        return rtrim((string) env('APP_URL', 'http://localhost:4200'), '/');
+    }
+
     private const BRAND = '#0B1437';
-    private const APP_URL = 'http://localhost:4200';
 
     private static function logoImg(): string
     {
@@ -196,8 +239,20 @@ HTML;
             return '<p style="color:#6b7280;font-style:italic;">No specific permissions assigned.</p>';
         }
 
+        // Current catalog (resource.action keys), with the legacy manage_* map as fallback.
+        $groups = self::$permissionGroups;
+        $catalogFile = __DIR__ . '/../config/permissions_catalog.php';
+        if (is_readable($catalogFile)) {
+            $catalog = require $catalogFile;
+            foreach ($catalog['groups'] ?? [] as $group => $perms) {
+                foreach ($perms as $perm) {
+                    $groups[$group][$perm[0]] = $perm[1];
+                }
+            }
+        }
+
         $html = '';
-        foreach (self::$permissionGroups as $group => $items) {
+        foreach ($groups as $group => $items) {
             $granted = [];
             foreach ($items as $key => $label) {
                 if (in_array($key, $permKeys, true)) {
@@ -229,7 +284,7 @@ HTML;
     {
         $subject = 'Your FEMS Admin Account — Action Required';
         $permissionsHtml = self::buildPermissionsHtml($permKeys);
-        $signinUrl = self::APP_URL . '/signin';
+        $signinUrl = self::appUrl() . '/signin';
         $emailEsc = htmlspecialchars($email);
         $nameEsc = htmlspecialchars($name);
         $passEsc = htmlspecialchars($password);
@@ -267,7 +322,7 @@ HTML;
     public static function sendInspectorCredentials(string $email, string $name, string $password): bool
     {
         $subject = 'Your FEMS Inspector Account — Action Required';
-        $signinUrl = self::APP_URL . '/signin';
+        $signinUrl = self::appUrl() . '/signin';
         $emailEsc = htmlspecialchars($email);
         $nameEsc = htmlspecialchars($name);
         $passEsc = htmlspecialchars($password);
@@ -300,7 +355,7 @@ HTML;
         $subject = 'Your FEMS password reset code';
         $nameEsc = htmlspecialchars($name);
         $otpEsc = htmlspecialchars($otp);
-        $resetUrl = self::APP_URL . '/reset-password?email=' . urlencode($email);
+        $resetUrl = self::appUrl() . '/reset-password?email=' . urlencode($email);
 
         $inner = self::p("Hello <strong>{$nameEsc}</strong>,")
             . self::p('Use the verification code below to reset your FEMS password.')
@@ -358,7 +413,7 @@ HTML;
         $addedHtml = $buildList($addedKeys, '#15803d');
         $removedHtml = $buildList($removedKeys, '#dc2626');
         $currentHtml = self::buildPermissionsHtml($currentKeys);
-        $signinUrl = self::APP_URL . '/signin';
+        $signinUrl = self::appUrl() . '/signin';
         $nameEsc = htmlspecialchars($name);
 
         $inner = self::p("Hello <strong>{$nameEsc}</strong>,")
@@ -383,7 +438,7 @@ HTML;
         if ($approved) {
             $inner = self::p("Hello <strong>{$nameEsc}</strong>,")
                 . self::p('Your FEMS client account has been <strong style="color:#15803D;">approved</strong>. You can now sign in and start managing your fire extinguishers.');
-            $body = self::emailShell('Account approved', $inner, 'Sign in to FEMS', self::APP_URL . '/signin');
+            $body = self::emailShell('Account approved', $inner, 'Sign in to FEMS', self::appUrl() . '/signin');
         } else {
             $inner = self::p("Hello <strong>{$nameEsc}</strong>,")
                 . self::p('Unfortunately your FEMS registration could not be approved at this time. Please contact your administrator for more information.');
@@ -425,7 +480,7 @@ HTML;
     public static function sendClientCredentials(string $email, string $name, string $password): bool
     {
         $subject = 'Your FEMS account is approved — sign-in details';
-        $signinUrl = self::APP_URL . '/signin';
+        $signinUrl = self::appUrl() . '/signin';
         $emailEsc = htmlspecialchars($email);
         $nameEsc = htmlspecialchars($name);
         $passEsc = htmlspecialchars($password);
@@ -451,7 +506,7 @@ HTML;
     }
 
     public static function sendOrderStatusUpdate(
-        string $email,
+        ?string $email,
         $orderId,
         string $status,
         ?string $reason = null,
@@ -459,6 +514,9 @@ HTML;
         ?int $grantedQty = null,
         ?int $orderedQty = null
     ): bool {
+        if (!$email) {
+            return false; // client has no email on file
+        }
         $labels = [
             'granted'            => 'approved',
             'partially_granted'  => 'partially approved',
@@ -478,7 +536,7 @@ HTML;
         if ($reason) {
             $inner .= self::p('<strong>Reason:</strong> ' . htmlspecialchars($reason));
         }
-        $body = self::emailShell('Order update', $inner, 'Track your order', self::APP_URL . '/my-orders');
+        $body = self::emailShell('Order update', $inner, 'Track your order', self::appUrl() . '/my-orders');
         return self::sendEmail($email, $subject, $body);
     }
 
@@ -505,7 +563,7 @@ HTML;
             . self::p("Schedule: every {$interval} months, must be completed within {$deadline} days after due date.")
             . self::p('Sign in to the inspector portal to manage this assignment.'),
             'Open inspector portal',
-            self::APP_URL . '/signin'
+            self::appUrl() . '/signin'
         );
 
         $clientBody = self::emailShell(
@@ -513,7 +571,7 @@ HTML;
             self::p('For <strong>' . $typeName . '</strong>, your assigned inspector is <strong>' . $inspectorName . '</strong>.')
             . self::p("They will conduct regular inspections every {$interval} months. Confirm completion in your service requests portal."),
             'View service requests',
-            self::APP_URL . '/service-requests'
+            self::appUrl() . '/service-requests'
         );
 
         $ok1 = !empty($assignment['inspector_email'])

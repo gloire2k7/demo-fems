@@ -16,7 +16,7 @@ class DashboardController extends Controller
                 'extinguishers_in_stock' => (int) $db->query("SELECT COUNT(*) FROM fire_extinguishers WHERE client_id IS NULL AND status='filled'")->fetchColumn(),
                 'total_extinguishers' => (int) $db->query("SELECT COUNT(*) FROM fire_extinguishers")->fetchColumn(),
                 'pending_orders' => (int) $db->query("SELECT COUNT(*) FROM orders WHERE status='pending'")->fetchColumn(),
-                'orders_this_month' => (int) $db->query("SELECT COUNT(*) FROM orders WHERE MONTH(created_at)=MONTH(NOW())")->fetchColumn(),
+                'orders_this_month' => (int) $db->query("SELECT COUNT(*) FROM orders WHERE created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')")->fetchColumn(),
             ];
             $stats['orders_by_status'] = $db->query(
                 "SELECT status, COUNT(*) as count FROM orders GROUP BY status"

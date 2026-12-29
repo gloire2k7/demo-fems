@@ -11,7 +11,10 @@ class ClientController extends Controller
 
     public function index()
     {
-        AuthMiddleware::check(); // All logged in users can view clients
+        AuthMiddleware::check();
+        if (!array_intersect(['clients.view', 'mandatory.manage'], $_SESSION['permissions'] ?? [])) {
+            $this->jsonResponse(["message" => "Forbidden. Missing permission: clients.view"], 403);
+        }
         $clients = $this->clientModel->findAll();
         $this->jsonResponse($clients);
     }
@@ -35,6 +38,10 @@ class ClientController extends Controller
     public function show($id)
     {
         AuthMiddleware::check();
+        // A client may read its own company profile; anyone else needs clients.view.
+        if ((int) $id !== (int) ($_SESSION['company_id'] ?? 0)) {
+            AuthMiddleware::hasPermission('clients.view');
+        }
         $client = $this->clientModel->findById($id);
         if ($client) {
             $this->jsonResponse($client);
@@ -45,7 +52,15 @@ class ClientController extends Controller
     public function update($id)
     {
         AuthMiddleware::hasRoleOrPermission(['Super Admin', 'Admin'], 'clients.view');
-        $data = $this->getJsonInput();
+        $existing = $this->clientModel->findById($id);
+        if (!$existing) {
+            $this->jsonResponse(["message" => "Client not found"], 404);
+        }
+        // Partial update: only overwrite the fields that were sent.
+        $data = array_merge($existing, array_intersect_key($this->getJsonInput(), $existing));
+        if (trim((string) ($data['company_name'] ?? '')) === '') {
+            $this->jsonResponse(["message" => "Company name is required"], 400);
+        }
 
         if ($this->clientModel->update($id, $data)) {
             $this->jsonResponse(["message" => "Client updated successfully"]);

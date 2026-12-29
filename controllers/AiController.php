@@ -4,15 +4,18 @@ class AiController extends Controller
 {
     public function chat()
     {
-        AuthMiddleware::check();
+        AuthMiddleware::hasPermission('ai_assistant.use');
         $input = $this->getJsonInput();
-        if (!$input || empty(trim($input['message'] ?? ''))) {
+        if (!is_array($input) || !is_string($input['message'] ?? null) || trim($input['message']) === '') {
             $this->jsonResponse(['message' => 'Message is required'], 400);
+        }
+        if (mb_strlen($input['message']) > 2000) {
+            $this->jsonResponse(['message' => 'Message is too long (max 2000 characters).'], 400);
         }
 
         $message     = trim($input['message']);
         $role        = $_SESSION['role_name'] ?? 'Guest';
-        $userName    = $_SESSION['name']      ?? 'there';
+        $userName    = $_SESSION['user']['name'] ?? 'there';
         $permissions = $_SESSION['permissions'] ?? [];
         $companyId   = isset($_SESSION['company_id']) ? (int) $_SESSION['company_id'] : null;
         $db          = Database::getConnection();
@@ -105,7 +108,7 @@ class AiController extends Controller
         $systemPrompt = $this->buildSystemPrompt($role, $userName, $ctx, $permissions);
 
         $payload = [
-            'model'           => 'llama-3.3-70b-versatile',
+            'model'           => (string) env('AI_MODEL', 'llama-3.3-70b-versatile'),
             'messages'        => [
                 ['role' => 'system', 'content' => $systemPrompt],
                 ['role' => 'user',   'content' => $message],
@@ -115,7 +118,7 @@ class AiController extends Controller
             'max_tokens'      => 600,
         ];
 
-        $ch = curl_init('https://api.groq.com/openai/v1/chat/completions');
+        $ch = curl_init((string) env('AI_API_URL', 'https://api.groq.com/openai/v1/chat/completions'));
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
@@ -124,9 +127,13 @@ class AiController extends Controller
             "Authorization: Bearer {$apiKey}",
         ]);
         curl_setopt($ch, CURLOPT_TIMEOUT, 20);
-        // Windows PHP does not ship with a CA bundle — disable peer verification for local dev
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+        // TLS verification stays on. On Windows without a CA bundle, set
+        // curl.cainfo in php.ini (download cacert.pem from curl.se) — or, for
+        // local development only, AI_INSECURE_SSL=true.
+        if (env('AI_INSECURE_SSL', false) === true) {
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+        }
 
         $response  = curl_exec($ch);
         $httpCode  = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -369,6 +376,11 @@ PROMPT;
                     "You don't have permission to generate **{$type}** reports. Contact your Super Admin to request the required access."
                 );
             }
+        } elseif ($role !== 'Super Admin') {
+            // Inspectors and any other role: no system-wide reports from the assistant.
+            return $this->reply(
+                "Report generation from the assistant isn't available for your account. Use the **Reports** page instead."
+            );
         }
 
         $dates  = $this->parseDateRange($lower);
@@ -382,7 +394,7 @@ PROMPT;
             );
         }
 
-        $fileUrl   = 'http://localhost:8000' . $result['path'];
+        $fileUrl   = $result['path']; // same-origin path (served via /uploads)
         $dateLabel = ($dates['start'] && $dates['end'])
             ? " ({$dates['start']} to {$dates['end']})"
             : '';

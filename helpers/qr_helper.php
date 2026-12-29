@@ -8,8 +8,9 @@ class QRHelper
      */
     public static function generate($extinguisherId, $serialNumber)
     {
-        // As requested, URL format
-        $url = "https://yourdomain.com/extinguisher/view.php?id=" . $extinguisherId;
+        // Scanning the code opens the unit in the FEMS web app; the /unit/:id route
+        // redirects to the right view for the signed-in user's permissions.
+        $url = rtrim((string) env('APP_URL', 'http://localhost:4200'), '/') . '/unit/' . (int) $extinguisherId;
         $filename = $serialNumber . '.png';
         $path = __DIR__ . '/../uploads/qrcodes/' . $filename;
 
@@ -29,11 +30,12 @@ class QRHelper
         // Temporary fallback to Web API for "Real" QR Codes if library is not loaded
         if (!file_exists($path) && !class_exists('QRcode')) {
             $apiUrl = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" . urlencode($url);
-            $imgData = @file_get_contents($apiUrl);
+            $ctx = stream_context_create(['http' => ['timeout' => 8], 'https' => ['timeout' => 8]]);
+            $imgData = @file_get_contents($apiUrl, false, $ctx);
             if ($imgData) {
                 file_put_contents($path, $imgData);
             }
-            else {
+            elseif (function_exists('imagecreate')) {
                 // Secondary fallback: dummy placeholder image
                 $img = imagecreate(200, 200);
                 imagecolorallocate($img, 240, 240, 240); // bg

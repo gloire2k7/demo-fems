@@ -105,7 +105,8 @@ class UserController extends Controller
 
     public function store()
     {
-        $data = $this->getJsonInput();
+        AuthMiddleware::check();
+        $data = $this->getJsonInput() ?: [];
 
         if (!$this->validateRequiredParams(['name', 'email', 'role_id'], $data)) {
             $this->jsonResponse(["message" => "Missing required fields: name, email, role_id"], 400);
@@ -131,23 +132,8 @@ class UserController extends Controller
         $plainPassword = null;
 
         if ($role['name'] === 'Company User') {
-            if (!$this->validateRequiredParams(['password', 'company_name', 'phone', 'address'], $data)) {
-                $this->jsonResponse(["message" => "Missing required fields for registration"], 400);
-            }
-
-            $clientModel = new Client();
-            $clientId = $clientModel->create([
-                'company_name' => $data['company_name'],
-                'contact_person' => $data['name'],
-                'phone' => $data['phone'],
-                'email' => $data['email'],
-                'address' => $data['address'],
-            ]);
-            if (!$clientId) {
-                $this->jsonResponse(["message" => "Failed to create company profile"], 500);
-            }
-            $data['company_id'] = $clientId;
-            $data['status'] = 'pending';
+            // Clients self-register via POST /api/register (with email verification).
+            $this->jsonResponse(["message" => "Client accounts are created through registration (/api/register)."], 403);
         } elseif ($role['name'] === 'Admin') {
             AuthMiddleware::hasPermission('admins.create');
             $plainPassword = bin2hex(random_bytes(6));
@@ -170,7 +156,12 @@ class UserController extends Controller
         }
 
         if ($role['name'] === 'Admin') {
-            $permKeys = $data['permissions'] ?? [];
+            $permKeys = is_array($data['permissions'] ?? null) ? array_values(array_filter($data['permissions'], 'is_string')) : [];
+            // Without permissions.manage, a creator can only hand out permissions they hold themselves.
+            $callerPerms = $_SESSION['permissions'] ?? [];
+            if (!in_array('permissions.manage', $callerPerms, true)) {
+                $permKeys = array_values(array_intersect($permKeys, $callerPerms));
+            }
             $permModel = new Permission();
             $permModel->setUserPermissions($id, $permKeys);
             // Always grant the baseline so an admin can sign in and see their dashboard.
@@ -195,24 +186,19 @@ class UserController extends Controller
             ], 201);
         }
 
-        if ($role['name'] === 'Company User') {
-            NotificationHelper::notifyByPermission('clients.view', 'info', 'New client registration',
-                "{$data['company_name']} ({$data['email']}) is awaiting approval.",
-                '/clients?tab=pending', 'user', (int) $id, "client_pending:{$id}");
-            AuditHelper::log('create', 'client', (int) $id, $data['company_name'], "Registration pending ({$data['email']})");
-            $this->jsonResponse([
-                'message' => 'Registration submitted. Await admin approval before signing in.',
-                'id' => $id,
-                'status' => 'pending',
-            ], 201);
-        }
-
         $this->jsonResponse(['message' => 'User created successfully', 'id' => $id], 201);
     }
 
     public function show($id)
     {
         AuthMiddleware::check();
+        // Users may read their own record; anyone else needs a user-management permission.
+        if ((int) $id !== (int) $_SESSION['user_id']) {
+            $perms = $_SESSION['permissions'] ?? [];
+            if (!array_intersect(['admins.view', 'inspectors.view', 'clients.view', 'permissions.manage'], $perms)) {
+                $this->jsonResponse(["message" => "Forbidden"], 403);
+            }
+        }
         $user = $this->userModel->findById($id);
         if (!$user) {
             $this->jsonResponse(["message" => "User not found"], 404);
@@ -375,9 +361,12 @@ class UserController extends Controller
     public function changePassword()
     {
         AuthMiddleware::check();
-        $data = $this->getJsonInput();
+        $data = $this->getJsonInput() ?: [];
         if (!$this->validateRequiredParams(['current_password', 'new_password'], $data)) {
             $this->jsonResponse(["message" => "Current and new passwords are required"], 400);
+        }
+        if (strlen((string) $data['new_password']) < 8) {
+            $this->jsonResponse(["message" => "New password must be at least 8 characters"], 400);
         }
 
         $userId = $_SESSION['user_id'];
@@ -396,7 +385,23 @@ class UserController extends Controller
     {
         AuthMiddleware::hasPermission('admins.delete');
         $user = $this->userModel->findById($id);
-        if ($this->userModel->delete($id)) {
+        if (!$user) {
+            $this->jsonResponse(["message" => "User not found"], 404);
+        }
+        if ((int) $id === (int) $_SESSION['user_id']) {
+            $this->jsonResponse(["message" => "You cannot delete your own account."], 400);
+        }
+        if (($user['role_name'] ?? '') === 'Super Admin' && ($_SESSION['role_name'] ?? '') !== 'Super Admin') {
+            $this->jsonResponse(["message" => "Only a Super Admin can delete a Super Admin."], 403);
+        }
+        try {
+            $deleted = $this->userModel->delete($id);
+        } catch (PDOException $e) {
+            // Users who performed inspections/maintenance are referenced by history records.
+            error_log('[FEMS] delete user ' . $id . ': ' . $e->getMessage());
+            $this->jsonResponse(["message" => "This user has history records (inspections, maintenance, stock moves) and cannot be deleted. Deactivate the account instead."], 409);
+        }
+        if ($deleted) {
             AuditHelper::log('delete', 'user', (int) $id, $user['name'] ?? "User #{$id}", 'User account deleted');
             $this->jsonResponse(["message" => "User deleted"]);
         }

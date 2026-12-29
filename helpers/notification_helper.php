@@ -93,7 +93,7 @@ class NotificationHelper
             self::notifySuperAdmins('warning', 'Delivery due tomorrow',
                 "Order #{$order['id']} for {$order['company_name']} is due tomorrow and not yet marked delivered.",
                 '/admin-orders', 'order', (int) $order['id'], "{$dedupe}:sa");
-            self::notifyByPermission('manage_orders', 'warning', 'Delivery due tomorrow',
+            self::notifyByPermission('orders.view', 'warning', 'Delivery due tomorrow',
                 "Order #{$order['id']} for {$order['company_name']} is due tomorrow.",
                 '/admin-orders', 'order', (int) $order['id'], "{$dedupe}:admin");
             self::notifyCompanyUsers((int) $order['client_id'], 'warning', 'Delivery expected tomorrow',
@@ -113,7 +113,7 @@ class NotificationHelper
             self::notifyCompanyUsers((int) $ext['client_id'], 'warning', 'Extinguisher expiring soon',
                 "Unit {$ext['serial_number']} expires in 5 days ({$ext['expiry_date']}). Plan replacement or service.",
                 '/view-extinguisher/' . urlencode($ext['serial_number']), 'extinguisher', (int) $ext['id'], "{$dedupe}:client");
-            self::notifyByPermission('manage_inspections', 'info', 'Unit expiring soon',
+            self::notifyByPermission('compliance.view', 'info', 'Unit expiring soon',
                 "{$ext['serial_number']} ({$ext['company_name']}) expires in 5 days.",
                 '/admin-view-extinguisher/' . $ext['id'], 'extinguisher', (int) $ext['id'], "{$dedupe}:insp_admin");
         }
@@ -134,7 +134,7 @@ class NotificationHelper
             self::notifyInspector((int) $mi['inspector_id'], $urgency, 'Mandatory inspection due',
                 "{$mi['mandatory_name']} at {$mi['company_name']} — deadline {$mi['deadline_date']}.",
                 '/inspector-mandatory-inspections', 'mandatory', (int) $mi['id'], "{$dedupe}:inspector");
-            self::notifyByPermission('manage_inspections', $urgency, 'Mandatory inspection deadline',
+            self::notifyByPermission('mandatory.manage', $urgency, 'Mandatory inspection deadline',
                 "{$mi['mandatory_name']} for {$mi['company_name']} — deadline {$mi['deadline_date']}.",
                 '/admin-mandatory-inspections', 'mandatory', (int) $mi['id'], "{$dedupe}:admin");
         }

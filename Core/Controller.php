@@ -19,12 +19,13 @@ class Controller
     /**
      * Get JSON Request Body Content
      * 
-     * @return array|null Parsed JSON as associative array
+     * @return array Parsed JSON as associative array ([] for an empty or invalid body)
      */
     protected function getJsonInput()
     {
         $json = file_get_contents('php://input');
-        return json_decode($json, true);
+        $data = json_decode($json, true);
+        return is_array($data) ? $data : [];
     }
 
     /**
@@ -36,6 +37,9 @@ class Controller
      */
     protected function validateRequiredParams($keys, $array)
     {
+        if (!is_array($array)) {
+            return false;
+        }
         foreach ($keys as $key) {
             if (!isset($array[$key]) || (is_string($array[$key]) && trim($array[$key]) === '')) {
                 return false;
